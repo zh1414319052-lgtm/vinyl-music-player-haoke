@@ -42,11 +42,23 @@ android {
 
         vectorDrawables.useSupportLibrary = true
 
-        applicationId 'com.poupa.vinylmusicplayer'
-        versionCode 202
-        versionName '1.11.0'
+        applicationId 'com.poupa.vinylmusicplayer.haoke'
+        versionCode 203
+        versionName '1.11.0-haoke.1'
 
         multiDexEnabled true
+
+        resourceConfigurations += [
+                'en',
+                'zh',
+                'zh-rCN',
+                'zh-rSG',
+                'zh-rHK',
+                'zh-rTW',
+                'zh-rMO',
+                'b+zh+Hans',
+                'b+zh+Hant'
+        ]
     }
     buildTypes {
         release {
@@ -55,8 +67,8 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {
-            applicationIdSuffix '.debug'
-            versionNameSuffix ' DEBUG'
+            applicationIdSuffix '.qa'
+            versionNameSuffix '-qa'
         }
     }
     signingConfigs {

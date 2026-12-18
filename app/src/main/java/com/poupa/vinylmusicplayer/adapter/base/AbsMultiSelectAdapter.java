@@ -50,6 +50,7 @@ public abstract class AbsMultiSelectAdapter<VH extends RecyclerView.ViewHolder, 
     }
 
     protected boolean toggleChecked(final int position) {
+        if (position < 0 || position >= getItemCount()) {return false;}
         final I identifier = getIdentifier(position);
         if (identifier == null) {return false;}
 

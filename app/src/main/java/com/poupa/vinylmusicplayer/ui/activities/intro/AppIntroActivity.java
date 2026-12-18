@@ -1,15 +1,22 @@
 package com.poupa.vinylmusicplayer.ui.activities.intro;
 
+import android.content.Context;
 import android.os.Bundle;
 
 import com.heinrichreimersoftware.materialintro.app.IntroActivity;
 import com.heinrichreimersoftware.materialintro.slide.SimpleSlide;
 import com.poupa.vinylmusicplayer.R;
+import com.poupa.vinylmusicplayer.util.AppLocaleHelper;
 
 /**
  * @author Karim Abou Zeid (kabouzeid)
  */
 public class AppIntroActivity extends IntroActivity {
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(AppLocaleHelper.wrapContext(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

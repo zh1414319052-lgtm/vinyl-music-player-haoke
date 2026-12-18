@@ -1,5 +1,6 @@
 package com.poupa.vinylmusicplayer.ui.activities.saf;
 
+import android.content.Context;
 import android.os.Build;
 import android.os.Build.VERSION_CODES;
 import android.os.Bundle;
@@ -7,8 +8,14 @@ import android.os.Bundle;
 import com.heinrichreimersoftware.materialintro.app.IntroActivity;
 import com.heinrichreimersoftware.materialintro.slide.SimpleSlide;
 import com.poupa.vinylmusicplayer.R;
+import com.poupa.vinylmusicplayer.util.AppLocaleHelper;
 
 public class SAFGuideActivity extends IntroActivity {
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(AppLocaleHelper.wrapContext(newBase));
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);

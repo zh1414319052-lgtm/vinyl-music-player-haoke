@@ -26,15 +26,28 @@ import java.time.temporal.ChronoUnit;
  * @author SC (soncaokim)
  */
 public class SmartPlaylistPreferenceDialog extends DialogFragment {
+    private static final String ARG_PREFERENCE_KEY = "preference_key";
+
     @NonNull
     public static SmartPlaylistPreferenceDialog newInstance(@NonNull String preference) {
-        return new SmartPlaylistPreferenceDialog(preference);
+        final SmartPlaylistPreferenceDialog dialog = new SmartPlaylistPreferenceDialog();
+        final Bundle args = new Bundle();
+        args.putString(ARG_PREFERENCE_KEY, preference);
+        dialog.setArguments(args);
+        return dialog;
     }
 
-    @NonNull private final String preferenceKey;
+    private String preferenceKey;
 
-    public SmartPlaylistPreferenceDialog(@NonNull String preference) {
-        preferenceKey = preference;
+    public SmartPlaylistPreferenceDialog() {
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (preferenceKey != null) {
+            outState.putString(ARG_PREFERENCE_KEY, preferenceKey);
+        }
     }
 
     static class TimeUnit {
@@ -63,6 +76,17 @@ public class SmartPlaylistPreferenceDialog extends DialogFragment {
         @NonNull final Context context = requireContext();
         final Resources resources = context.getResources();
 
+        final Bundle args = getArguments();
+        if (args != null && args.containsKey(ARG_PREFERENCE_KEY)) {
+            preferenceKey = args.getString(ARG_PREFERENCE_KEY);
+        } else if (savedInstanceState != null) {
+            preferenceKey = savedInstanceState.getString(ARG_PREFERENCE_KEY);
+        }
+        if (TextUtils.isEmpty(preferenceKey)) {
+            dismissAllowingStateLoss();
+            return new MaterialDialog.Builder(context).build();
+        }
+
         // ---- Retrieve the stored value
         String prefName = "";
         Pair<Integer, ChronoUnit> prefValue = PreferenceUtil.getInstance().getCutoffTimeV2(preferenceKey);
@@ -87,7 +111,7 @@ public class SmartPlaylistPreferenceDialog extends DialogFragment {
         final NumberPicker valueInput = new NumberPicker(context);
         valueInput.setMinValue(1);
         valueInput.setMaxValue(100);
-        valueInput.setValue(prefValue.first);
+        valueInput.setValue(Math.max(1, Math.min(100, prefValue.first)));
         innerUpperLayout.addView(valueInput);
 
         int unitPosition = -1;
@@ -97,6 +121,9 @@ public class SmartPlaylistPreferenceDialog extends DialogFragment {
             if (prefValue.second == POSSIBLE_TIME_UNITS[i].unit) {
                 unitPosition = i;
             }
+        }
+        if (unitPosition < 0) {
+            unitPosition = 0;
         }
         final NumberPicker unitInput = new NumberPicker(context);
         unitInput.setMinValue(0);
@@ -112,7 +139,10 @@ public class SmartPlaylistPreferenceDialog extends DialogFragment {
 
         CheckBox isDisabledCheckbox = new CheckBox(context);
         isDisabledCheckbox.setText(R.string.pref_playlist_disabled);
-        isDisabledCheckbox.setChecked(prefValue.first == 0);
+        final boolean isInitiallyDisabled = prefValue.first == 0;
+        isDisabledCheckbox.setChecked(isInitiallyDisabled);
+        unitInput.setEnabled(!isInitiallyDisabled);
+        valueInput.setEnabled(!isInitiallyDisabled);
         isDisabledCheckbox.setOnCheckedChangeListener((checkBox, isChecked) -> {
             unitInput.setEnabled(!isChecked);
             valueInput.setEnabled(!isChecked);

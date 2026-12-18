@@ -40,12 +40,20 @@ public class DynamicShortcutManager {
     }
 
     public void initDynamicShortcuts() {
+        if (shortcutManager == null) {
+            return;
+        }
         if (shortcutManager.getDynamicShortcuts().size() == 0) {
             shortcutManager.setDynamicShortcuts(getDefaultShortcuts());
+        } else {
+            shortcutManager.updateShortcuts(getDefaultShortcuts());
         }
     }
 
     public void updateDynamicShortcuts() {
+        if (shortcutManager == null) {
+            return;
+        }
         shortcutManager.updateShortcuts(getDefaultShortcuts());
     }
 
@@ -58,6 +66,9 @@ public class DynamicShortcutManager {
     }
 
     public static void reportShortcutUsed(Context context, String shortcutId){
-        context.getSystemService(ShortcutManager.class).reportShortcutUsed(shortcutId);
+        final ShortcutManager manager = context.getSystemService(ShortcutManager.class);
+        if (manager != null) {
+            manager.reportShortcutUsed(shortcutId);
+        }
     }
 }

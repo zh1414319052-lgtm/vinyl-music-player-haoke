@@ -197,8 +197,9 @@ class MemCache {
         final LinkedHashSet<String> names = new LinkedHashSet<>(); // ordered and unique list of names
         names.addAll(song.artistNames);
         names.addAll(song.albumArtistNames);
-        final List<Artist> artists = new ArrayList<>(names.size());
-        for (final String name : names) {
+        final Collection<String> artistNames = names.isEmpty() ? List.of("") : names;
+        final List<Artist> artists = new ArrayList<>(artistNames.size());
+        for (final String name : artistNames) {
             final Artist artist = getOrCreateArtist.apply(name);
             artists.add(artist);
         }

@@ -33,6 +33,7 @@ public class MultiPlayer implements Playback, MediaPlayer.OnErrorListener, Media
 
     @Nullable
     private DynamicsProcessing mDynamicsProcessing;
+    private int mDynamicsProcessingSessionId = -1;
 
     private final Context context;
     @Nullable
@@ -203,10 +204,7 @@ public class MultiPlayer implements Playback, MediaPlayer.OnErrorListener, Media
         if (mNextMediaPlayer != null) {
             mNextMediaPlayer.release();
         }
-        if (mDynamicsProcessing != null) {
-            mDynamicsProcessing.release();
-            mDynamicsProcessing = null;
-        }
+        releaseDynamicsProcessing();
     }
 
     /**
@@ -335,16 +333,29 @@ public class MultiPlayer implements Playback, MediaPlayer.OnErrorListener, Media
         updateVolume();
     }
 
+    private void releaseDynamicsProcessing() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && mDynamicsProcessing != null) {
+            try {
+                mDynamicsProcessing.release();
+            } catch (final RuntimeException ignored) {
+            }
+            mDynamicsProcessing = null;
+        }
+        mDynamicsProcessingSessionId = -1;
+    }
+
     @RequiresApi(api = Build.VERSION_CODES.P)
     private void applyReplayGainOnDynamicsProcessing() {
         if (Float.isNaN(replaygain)) {
-            if (mDynamicsProcessing != null) {
-                mDynamicsProcessing.release();
-                mDynamicsProcessing = null;
-            }
+            releaseDynamicsProcessing();
         } else {
+            final int sessionId = mCurrentMediaPlayer.getAudioSessionId();
+            if (mDynamicsProcessing != null && mDynamicsProcessingSessionId != sessionId) {
+                releaseDynamicsProcessing();
+            }
             if (mDynamicsProcessing == null) {
-                mDynamicsProcessing = new DynamicsProcessing(mCurrentMediaPlayer.getAudioSessionId());
+                mDynamicsProcessing = new DynamicsProcessing(sessionId);
+                mDynamicsProcessingSessionId = sessionId;
                 mDynamicsProcessing.setEnabled(true);
             }
 
@@ -372,7 +383,8 @@ public class MultiPlayer implements Playback, MediaPlayer.OnErrorListener, Media
                 // This can happen with:
                 // - UnsupportedOperationException: an external equalizer is in use
                 // - RuntimeException: AudioEffect: set/get parameter error
-                // Fallback to volume modification in this case
+                // Release broken instance and fallback to volume modification in this case
+                releaseDynamicsProcessing();
                 OopsHandler.collectStackTrace(error);
                 //SafeToast.show(App.getStaticContext(), "Could not apply replay gain using DynamicsProcessing");
             }
@@ -399,11 +411,13 @@ public class MultiPlayer implements Playback, MediaPlayer.OnErrorListener, Media
                     callbacks.onTrackWentToNext();
                 }
             } else {
+                releaseDynamicsProcessing();
                 mCurrentMediaPlayer = new MediaPlayer();
                 mCurrentMediaPlayer.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK);
             }
         } else {
             mIsInitialized = false;
+            releaseDynamicsProcessing();
             mCurrentMediaPlayer.release();
             mCurrentMediaPlayer = new MediaPlayer();
             mCurrentMediaPlayer.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK);

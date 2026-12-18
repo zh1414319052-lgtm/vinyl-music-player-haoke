@@ -1,5 +1,6 @@
 package com.poupa.vinylmusicplayer.ui.activities.base;
 
+import android.content.Context;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -13,6 +14,7 @@ import com.kabouzeid.appthemehelper.common.ATHToolbarActivity;
 import com.kabouzeid.appthemehelper.util.ColorUtil;
 import com.kabouzeid.appthemehelper.util.MaterialDialogsUtil;
 import com.poupa.vinylmusicplayer.R;
+import com.poupa.vinylmusicplayer.util.AppLocaleHelper;
 import com.poupa.vinylmusicplayer.util.OopsHandler;
 import com.poupa.vinylmusicplayer.util.PreferenceUtil;
 import com.poupa.vinylmusicplayer.util.Util;
@@ -22,9 +24,19 @@ import com.poupa.vinylmusicplayer.util.Util;
  */
 
 public abstract class AbsThemeActivity extends ATHToolbarActivity {
+    private Thread.UncaughtExceptionHandler oopsHandler;
+    private Thread.UncaughtExceptionHandler previousUncaughtExceptionHandler;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(AppLocaleHelper.wrapContext(newBase));
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        Thread.setDefaultUncaughtExceptionHandler(new OopsHandler(this));
+        previousUncaughtExceptionHandler = Thread.getDefaultUncaughtExceptionHandler();
+        oopsHandler = new OopsHandler(this);
+        Thread.setDefaultUncaughtExceptionHandler(oopsHandler);
 
         setTheme(PreferenceUtil.getInstance().getGeneralTheme());
         super.onCreate(savedInstanceState);
@@ -33,7 +45,11 @@ public abstract class AbsThemeActivity extends ATHToolbarActivity {
 
     @Override
     protected void onDestroy() {
-        Thread.setDefaultUncaughtExceptionHandler(null);
+        if (oopsHandler != null && Thread.getDefaultUncaughtExceptionHandler() == oopsHandler) {
+            Thread.setDefaultUncaughtExceptionHandler(previousUncaughtExceptionHandler);
+        }
+        oopsHandler = null;
+        previousUncaughtExceptionHandler = null;
         super.onDestroy();
     }
 

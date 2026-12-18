@@ -48,6 +48,7 @@ public class Discography implements MusicServiceEventListener {
     private final DB database = new DB();
     private final MemCache cache = new MemCache();
 
+    private final Object listenersLock = new Object();
     private final Map<AbsMusicServiceActivity, Handler> attachedActivitiesAndQueue = new HashMap<>();
     private static final String TASK_QUEUE_COALESCENCE_TOKEN = "Discography.triggerSyncWithMediaStore";
     private final Collection<Runnable> changedListeners = new LinkedList<>();
@@ -59,12 +60,19 @@ public class Discography implements MusicServiceEventListener {
     }
 
     public void addActivity(@NonNull final AbsMusicServiceActivity activity) {
-        if (!attachedActivitiesAndQueue.containsKey(activity)) {
-            attachedActivitiesAndQueue.put(activity, new Handler(activity.getMainLooper()));
-
+        final boolean added;
+        synchronized (listenersLock) {
+            if (!attachedActivitiesAndQueue.containsKey(activity)) {
+                attachedActivitiesAndQueue.put(activity, new Handler(activity.getMainLooper()));
+                added = true;
+            } else {
+                added = false;
+            }
+        }
+        if (added) {
             activity.addMusicServiceEventListener(this);
 
-            if (cache.consistencyState == MemCache.ConsistencyState.UNINITIALIZED) {
+            if (getCacheState() == MemCache.ConsistencyState.UNINITIALIZED) {
                 // These operations are IO intensive and may take time, depending on the library size
                 // delay it till UI is availble
                 fetchAllSongs();
@@ -74,15 +82,15 @@ public class Discography implements MusicServiceEventListener {
     }
 
     public void removeActivity(@NonNull final AbsMusicServiceActivity activity) {
-        if (attachedActivitiesAndQueue.containsKey(activity)) {
+        final Handler handler;
+        synchronized (listenersLock) {
+            handler = attachedActivitiesAndQueue.remove(activity);
+        }
+        if (handler != null) {
             activity.removeMusicServiceEventListener(this);
 
             // Flush the delayed task queue - dont do anything is we are stopping
-            final Handler handler = attachedActivitiesAndQueue.get(activity);
-            Objects.requireNonNull(handler);
             handler.removeCallbacksAndMessages(TASK_QUEUE_COALESCENCE_TOKEN);
-
-            attachedActivitiesAndQueue.remove(activity);
         }
     }
 
@@ -151,11 +159,9 @@ public class Discography implements MusicServiceEventListener {
         }
 
         MemCache.ConsistencyState cacheState = getCacheState();
-        // In the case where the Discog is being reset situation, the operation takes time,
-        // and while the cache is being filled up,
-        // correct and existing songs may be considered as orphan
-        // --> incorrectly cleaned from the auxiliary DBs (history, queue, etc)
-        if ((orphanIdsCleaner != null) && (cacheState != MemCache.ConsistencyState.RESETTING)) {
+        // Only clean orphan IDs when the cache is fully loaded (OK), not when
+        // UNINITIALIZED (e.g. headless MusicService startup) or RESETTING/REFRESHING.
+        if ((orphanIdsCleaner != null) && !orphanSongIds.isEmpty() && (cacheState == MemCache.ConsistencyState.OK)) {
             orphanIdsCleaner.accept(orphanSongIds);
         }
         return songs;
@@ -230,7 +236,8 @@ public class Discography implements MusicServiceEventListener {
         synchronized (cache) {
             Map<Long, MemCache.AlbumSlice> albumsByArtist = cache.albumsByAlbumIdAndArtistId.get(albumId);
             if (albumsByArtist == null) return null;
-            return mergeFullAlbum(albumsByArtist.values());
+            final Album fullAlbum = mergeFullAlbum(albumsByArtist.values());
+            return fullAlbum.songs.isEmpty() ? null : fullAlbum;
         }
     }
 
@@ -239,7 +246,10 @@ public class Discography implements MusicServiceEventListener {
         synchronized (cache) {
             ArrayList<Album> fullAlbums = new ArrayList<>();
             for (Map<Long, MemCache.AlbumSlice> albumsByArtist : cache.albumsByAlbumIdAndArtistId.values()) {
-                fullAlbums.add(mergeFullAlbum(albumsByArtist.values()));
+                final Album fullAlbum = mergeFullAlbum(albumsByArtist.values());
+                if (!fullAlbum.songs.isEmpty()) {
+                    fullAlbums.add(fullAlbum);
+                }
             }
 
             // Perform sort inside the critical section, to avoid data race
@@ -348,18 +358,26 @@ public class Discography implements MusicServiceEventListener {
     }
 
     public void triggerSyncWithMediaStore(boolean reset) {
-        // Pick an attached activity
-        if (attachedActivitiesAndQueue.isEmpty()) {throw new IllegalStateException("No attached activity");}
-        final AbsMusicServiceActivity activity = (AbsMusicServiceActivity)attachedActivitiesAndQueue.keySet().toArray()[0];
-        Objects.requireNonNull(activity);
+        // Pick an attached activity if one exists (headless service startup has none)
+        final AbsMusicServiceActivity activity;
+        final Handler handler;
+        synchronized (listenersLock) {
+            if (attachedActivitiesAndQueue.isEmpty()) {
+                return;
+            }
+            final Map.Entry<AbsMusicServiceActivity, Handler> entry = attachedActivitiesAndQueue.entrySet().iterator().next();
+            activity = entry.getKey();
+            handler = entry.getValue();
+        }
+        if (activity == null) {
+            return;
+        }
 
         if (getCacheState() != MemCache.ConsistencyState.OK) {
             // Prevent reentrance - delay to later
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && handler != null) {
                 final long DELAY = 500L;
 
-                final Handler handler = attachedActivitiesAndQueue.get(activity);
-                Objects.requireNonNull(handler);
                 handler.removeCallbacksAndMessages(TASK_QUEUE_COALESCENCE_TOKEN);
                 handler.postDelayed(() -> triggerSyncWithMediaStore(reset), TASK_QUEUE_COALESCENCE_TOKEN, DELAY);
             } // else: too bad, just drop the operation. It is unlikely we get there anyway
@@ -446,25 +464,42 @@ public class Discography implements MusicServiceEventListener {
     }
 
     public void addChangedListener(Runnable listener) {
-        changedListeners.add(listener);
+        synchronized (listenersLock) {
+            changedListeners.add(listener);
+        }
     }
 
     public void removeChangedListener(Runnable listener) {
-        attachedActivitiesAndQueue.forEach((activity, handler) -> handler.removeCallbacks(listener));
-        changedListeners.remove(listener);
+        final List<Handler> handlers;
+        synchronized (listenersLock) {
+            handlers = new ArrayList<>(attachedActivitiesAndQueue.values());
+            changedListeners.remove(listener);
+        }
+        for (final Handler handler : handlers) {
+            handler.removeCallbacks(listener);
+        }
     }
 
     private void notifyDiscographyChanged() {
         // Notify the attached activiies to reload the UI content
         // Since this can be called from a background thread, make it safe by wrapping as an event to main thread
-        attachedActivitiesAndQueue.forEach((activity, handler) -> {
+        final List<Handler> handlers;
+        final List<Runnable> listeners;
+        synchronized (listenersLock) {
+            if (attachedActivitiesAndQueue.isEmpty() || changedListeners.isEmpty()) {
+                return;
+            }
+            handlers = new ArrayList<>(attachedActivitiesAndQueue.values());
+            listeners = new ArrayList<>(changedListeners);
+        }
+        final long COALESCENCE_DELAY = 200L;
+        for (final Handler handler : handlers) {
             // Post as much 1 event per a coalescence period
-            final long COALESCENCE_DELAY = 200L;
-            for (final Runnable listener : changedListeners) {
+            for (final Runnable listener : listeners) {
                 handler.removeCallbacks(listener);
                 handler.postDelayed(listener, COALESCENCE_DELAY);
             }
-        });
+        }
     }
 
     public void removeSongByPath(@NonNull String... paths) {

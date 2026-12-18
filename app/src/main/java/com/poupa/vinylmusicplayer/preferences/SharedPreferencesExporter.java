@@ -16,6 +16,7 @@ import androidx.preference.PreferenceManager;
 
 import com.google.gson.Gson;
 import com.poupa.vinylmusicplayer.R;
+import com.poupa.vinylmusicplayer.util.AppLocaleHelper;
 import com.poupa.vinylmusicplayer.util.OopsHandler;
 import com.poupa.vinylmusicplayer.util.PreferenceUtil;
 import com.poupa.vinylmusicplayer.util.SafeToast;
@@ -36,50 +37,57 @@ public class SharedPreferencesExporter extends AppCompatActivity {
     }
 
     @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(AppLocaleHelper.wrapContext(newBase));
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         context = getApplicationContext();
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
-        final Bundle bundle = getIntent().getExtras();
+        final Bundle bundle = getIntent() != null ? getIntent().getExtras() : null;
+        final String filename = bundle != null ? bundle.getString(FILENAME) : null;
+        if (filename == null) {
+            SafeToast.show(context, R.string.cannot_export_settings);
+            finish();
+            return;
+        }
         // Unless the selection has been cancelled, create the export file
         // Finishes the last activity to return to the settings activity.
         final ActivityResultLauncher<String> exportFilePicker = registerForActivityResult(new ActivityResultContracts.CreateDocument("text/plain"), result -> {
             // Unless the selection has been cancelled, create the export file
             if (result != null) {
-                try {
-                    writeToExportFile(result);
-                } catch (PackageManager.NameNotFoundException e) {
-                    throw new RuntimeException(e);
-                }
+                writeToExportFile(result);
             }
             // Finishes the last activity to return to the settings activity.
             this.finish();
         });
-        exportFilePicker.launch(bundle.getString(FILENAME));
+        exportFilePicker.launch(filename);
     }
 
-    private void writeToExportFile(final Uri location) throws PackageManager.NameNotFoundException {
-        final Gson gson = new Gson();
-        final Map<String, ?> allPrefs = sharedPreferences.getAll();
-        final Map<String, Object> exportablePrefs = PreferenceUtil.reducePreferencesToDeclared(allPrefs, key -> key.isExportImportable);
-
-        final var packageInfo = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-        exportablePrefs.put(PreferenceUtil.VERSION_NAME, packageInfo.versionName);
-        exportablePrefs.put(PreferenceUtil.VERSION_CODE, packageInfo.versionCode);
-        exportablePrefs.put(PreferenceUtil.FILE_FORMAT, SharedPreferencesImporter.CURRENT_FILE_FORMAT);
-
-        // Write all lines in the export file
+    private void writeToExportFile(final Uri location) {
         try {
-            // Try to open the file
-            final ParcelFileDescriptor file = context.getContentResolver().openFileDescriptor(location, "w");
-            if (file == null) return;
+            final Gson gson = new Gson();
+            final Map<String, ?> allPrefs = sharedPreferences.getAll();
+            final Map<String, Object> exportablePrefs = PreferenceUtil.reducePreferencesToDeclared(allPrefs, key -> key.isExportImportable);
 
-            // Write all lines in the file
-            final FileWriter writer = new FileWriter(file.getFileDescriptor());
-            writer.write(gson.toJson(exportablePrefs));
-            writer.close();
-            file.close();
-        } catch (final IOException exception) {
+            final var packageInfo = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
+            exportablePrefs.put(PreferenceUtil.VERSION_NAME, packageInfo.versionName);
+            exportablePrefs.put(PreferenceUtil.VERSION_CODE, packageInfo.versionCode);
+            exportablePrefs.put(PreferenceUtil.FILE_FORMAT, SharedPreferencesImporter.CURRENT_FILE_FORMAT);
+
+            // Try to open and write the export file with guaranteed close
+            try (ParcelFileDescriptor file = context.getContentResolver().openFileDescriptor(location, "w")) {
+                if (file == null) {
+                    SafeToast.show(context, R.string.cannot_export_settings);
+                    return;
+                }
+                try (FileWriter writer = new FileWriter(file.getFileDescriptor())) {
+                    writer.write(gson.toJson(exportablePrefs));
+                }
+            }
+        } catch (final IOException | PackageManager.NameNotFoundException | SecurityException exception) {
             // An error happened while writing the line
             SafeToast.show(context, R.string.cannot_export_settings);
             OopsHandler.collectStackTrace(exception);

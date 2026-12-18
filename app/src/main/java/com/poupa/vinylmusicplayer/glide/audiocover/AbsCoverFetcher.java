@@ -9,6 +9,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.provider.BaseColumns;
 import android.provider.MediaStore;
+import android.util.Log;
 import android.util.Size;
 
 import androidx.annotation.NonNull;
@@ -21,11 +22,11 @@ import com.poupa.vinylmusicplayer.App;
 import com.poupa.vinylmusicplayer.model.Song;
 import com.poupa.vinylmusicplayer.util.AutoCloseAudioFile;
 import com.poupa.vinylmusicplayer.util.FileUtil;
-import com.poupa.vinylmusicplayer.util.OopsHandler;
 import com.poupa.vinylmusicplayer.util.SAFUtil;
 import com.poupa.vinylmusicplayer.util.Util;
 
 import org.jaudiotagger.audio.AudioFile;
+import org.jaudiotagger.tag.Tag;
 import org.jaudiotagger.tag.images.Artwork;
 
 import java.io.ByteArrayInputStream;
@@ -42,6 +43,7 @@ import java.util.List;
  * @author SC (soncaokim)
  */
 public abstract class AbsCoverFetcher implements DataFetcher<InputStream> {
+    private static final String TAG = AbsCoverFetcher.class.getSimpleName();
     private InputStream stream;
 
     @NonNull
@@ -64,7 +66,7 @@ public abstract class AbsCoverFetcher implements DataFetcher<InputStream> {
             stream = loadCoverFromAudioTags(audio.get());
             return stream;
         } catch (final Exception e) {
-            OopsHandler.collectStackTrace(e);
+            Log.w(TAG, "Failed to read embedded cover for song id=" + song.id, e);
         }
         return null;
     }
@@ -78,17 +80,21 @@ public abstract class AbsCoverFetcher implements DataFetcher<InputStream> {
             stream = loadCoverFromAudioTags(audio);
             return stream;
         } catch (final Exception e) {
-            OopsHandler.collectStackTrace(e);
+            Log.w(TAG, "Failed to read embedded cover for file=" + file.getName(), e);
         }
         return null;
     }
 
     @Nullable
     private static InputStream loadCoverFromAudioTags(@NonNull final AudioFile audio) {
-        final Artwork art = audio.getTag().getFirstArtwork();
+        final Tag tag = audio.getTag();
+        if (tag == null) {return null;}
+        final Artwork art = tag.getFirstArtwork();
         if (art != null) {
             final byte[] imageData = art.getBinaryData();
-            return new ByteArrayInputStream(imageData);
+            if (imageData != null && imageData.length > 0) {
+                return new ByteArrayInputStream(imageData);
+            }
         }
         return null;
     }
@@ -102,7 +108,7 @@ public abstract class AbsCoverFetcher implements DataFetcher<InputStream> {
                     : loadCoverFromMediaStoreApi19(albumId);
             return stream;
         } catch (final Exception e) {
-            OopsHandler.collectStackTrace(e);
+            Log.w(TAG, "Failed to load MediaStore cover for albumId=" + song.albumId, e);
         }
         return null;
     }
@@ -121,16 +127,23 @@ public abstract class AbsCoverFetcher implements DataFetcher<InputStream> {
 
     @RequiresApi(Build.VERSION_CODES.Q)
     @Nullable
-    private static InputStream loadCoverFromMediaStoreApi29(final long albumId) throws IOException {
+    private static InputStream loadCoverFromMediaStoreApi29(final long albumId) {
         try {
             final Uri uri = ContentUris.withAppendedId(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, albumId);
             final Context context = App.getStaticContext();
             final Point screenSize = Util.getScreenSize(context);
-            final int coverSize = Math.min(screenSize.x, screenSize.y);
+            final int rawSize = Math.min(screenSize.x, screenSize.y);
+            final int coverSize = rawSize > 0 ? rawSize : 512;
             final Bitmap cover = context.getContentResolver().loadThumbnail(uri, new Size(coverSize, coverSize), null);
-
-            return bitmap2InputStream(cover);
-        } catch (final FileNotFoundException ignored) {}
+            if (cover == null) {return null;}
+            try {
+                return bitmap2InputStream(cover);
+            } finally {
+                cover.recycle();
+            }
+        } catch (final IOException ignored) {
+            // Includes FileNotFoundException and ImageDecoder.DecodeException
+        }
         return null;
     }
 
@@ -177,6 +190,7 @@ public abstract class AbsCoverFetcher implements DataFetcher<InputStream> {
         // Look for album art in external files
         try {
             final File parent = file.getParentFile();
+            if (parent == null) {return null;}
             for (final String fallback : FOLDER_IMAGE_FALLBACKS) {
                 final File cover = new File(parent, fallback);
                 if (cover.exists()) {

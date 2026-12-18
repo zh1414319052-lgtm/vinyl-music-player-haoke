@@ -14,6 +14,7 @@ import androidx.annotation.StyleRes;
 import androidx.core.util.Pair;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 import com.google.gson.JsonSyntaxException;
 import com.google.gson.reflect.TypeToken;
 import com.poupa.vinylmusicplayer.App;
@@ -868,16 +869,22 @@ public final class PreferenceUtil {
     }
 
 
-    public @Nullable List<String> getOopsHandlerReports() {
+    public synchronized @Nullable List<String> getOopsHandlerReports() {
         if (!isOopsHandlerEnabled()) {return null;}
 
         final String json = mPreferences.getString(OOPS_HANDLER_EXCEPTIONS, "");
         if (json.isEmpty()) {return null;}
 
-        return new ArrayList<>(Arrays.asList(new Gson().fromJson(json, String[].class)));
+        try {
+            final String[] parsed = new Gson().fromJson(json, String[].class);
+            if (parsed == null) {return null;}
+            return new ArrayList<>(Arrays.asList(parsed));
+        } catch (JsonParseException ignored) {
+            return null;
+        }
     }
 
-    void pushOopsHandlerReport(@NonNull String report) {
+    synchronized void pushOopsHandlerReport(@NonNull String report) {
         if (!isOopsHandlerEnabled()) {return;}
 
         List<String> reports = getOopsHandlerReports();
@@ -898,7 +905,7 @@ public final class PreferenceUtil {
                 .apply();
     }
 
-    public @Nullable String popOopsHandlerReport() {
+    public synchronized @Nullable String popOopsHandlerReport() {
         if (!isOopsHandlerEnabled()) {return null;}
 
         List<String> reports = getOopsHandlerReports();

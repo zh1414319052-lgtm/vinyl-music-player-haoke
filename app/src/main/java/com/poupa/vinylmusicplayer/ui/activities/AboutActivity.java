@@ -1,6 +1,7 @@
 package com.poupa.vinylmusicplayer.ui.activities;
 
 import android.annotation.SuppressLint;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -27,6 +28,7 @@ import com.poupa.vinylmusicplayer.dialogs.MarkdownViewDialog;
 import com.poupa.vinylmusicplayer.ui.activities.base.AbsBaseActivity;
 import com.poupa.vinylmusicplayer.ui.activities.bugreport.BugReportActivity;
 import com.poupa.vinylmusicplayer.ui.activities.intro.AppIntroActivity;
+import com.poupa.vinylmusicplayer.util.SafeToast;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -41,6 +43,8 @@ import java.util.function.Function;
 public class AboutActivity extends AbsBaseActivity implements View.OnClickListener {
 
     private static final String GITHUB = "https://github.com/VinylMusicPlayer/VinylMusicPlayer";
+
+    private static final String HAOKE_TOOLS = "https://haoke.org";
 
     private static final String WEBSITE = "https://adrien.poupa.fr/";
 
@@ -59,8 +63,10 @@ public class AboutActivity extends AbsBaseActivity implements View.OnClickListen
                     .title(android.R.string.dialog_alert_title)
                     .content(R.string.missing_webview_component)
                     .positiveText(android.R.string.ok)
+                    .dismissListener(dialog -> finish())
                     .build()
                     .show();
+            return;
         }
 
         setContentView(layoutBinding.getRoot());
@@ -120,10 +126,7 @@ public class AboutActivity extends AbsBaseActivity implements View.OnClickListen
             in.close();
 
             // Inject color values for WebView body background and links
-            Function<Integer, String> colorHex = (color) -> {
-                if (color == 0) {return "000000";}
-                return Integer.toHexString(color).substring(2); // strip the alpha part, keep only RGB
-            };
+            Function<Integer, String> colorHex = (color) -> String.format(Locale.US, "%06X", color & 0xFFFFFF);
 
             final TypedValue typedColor = new TypedValue();
             getTheme().resolveAttribute(R.attr.cardBackgroundColor, typedColor, true);
@@ -185,7 +188,8 @@ public class AboutActivity extends AbsBaseActivity implements View.OnClickListen
             String base64Buf = Base64.encodeToString(recoloredBuf.getBytes(StandardCharsets.UTF_8), Base64.DEFAULT);
             webView.loadData(base64Buf, "text/html; charset=UTF-8", "base64");
         } catch (Throwable e) {
-            webView.loadData("<b>Unable to load</b><br/>" + e, "text/html", "UTF-8");
+            final String title = getString(R.string.unable_to_load);
+            webView.loadData("<b>" + title + "</b>", "text/html; charset=UTF-8", "UTF-8");
         }
     }
 
@@ -194,6 +198,7 @@ public class AboutActivity extends AbsBaseActivity implements View.OnClickListen
         layoutBinding.content.cardAboutApp.intro.setOnClickListener(this);
         layoutBinding.content.cardAboutApp.licenses.setOnClickListener(this);
         layoutBinding.content.cardAboutApp.forkOnGithub.setOnClickListener(this);
+        layoutBinding.content.cardAboutApp.haokeTools.setOnClickListener(this);
         layoutBinding.content.cardSupportDevelopment.reportBugs.setOnClickListener(this);
         layoutBinding.content.cardSupportDevelopment.rateOnGooglePlay.setOnClickListener(this);
     }
@@ -209,10 +214,24 @@ public class AboutActivity extends AbsBaseActivity implements View.OnClickListen
 
     private static String getCurrentVersionName(@NonNull final Context context) {
         try {
-            return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
+            final String versionName = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
+            if (versionName != null) {
+                return versionName;
+            }
         } catch (final PackageManager.NameNotFoundException ignored) {
         }
-        return "Unknown";
+        return context.getString(R.string.unknown);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (layoutBinding != null) {
+            final WebView webView = layoutBinding.content.cardContributors.viewContributors;
+            webView.stopLoading();
+            webView.destroy();
+            layoutBinding = null;
+        }
+        super.onDestroy();
     }
 
     @Override
@@ -227,6 +246,8 @@ public class AboutActivity extends AbsBaseActivity implements View.OnClickListen
             startActivity(new Intent(this, AppIntroActivity.class));
         } else if (v == layoutBinding.content.cardAboutApp.forkOnGithub) {
             openUrl(GITHUB);
+        } else if (v == layoutBinding.content.cardAboutApp.haokeTools) {
+            openUrl(HAOKE_TOOLS);
         } else if (v == layoutBinding.content.cardSupportDevelopment.reportBugs) {
             startActivity(new Intent(this, BugReportActivity.class));
         } else if (v == layoutBinding.content.cardSupportDevelopment.rateOnGooglePlay) {
@@ -238,6 +259,10 @@ public class AboutActivity extends AbsBaseActivity implements View.OnClickListen
         final Intent i = new Intent(Intent.ACTION_VIEW);
         i.setData(Uri.parse(url));
         i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        startActivity(i);
+        try {
+            startActivity(i);
+        } catch (ActivityNotFoundException ignored) {
+            SafeToast.show(this, R.string.cannot_open_link);
+        }
     }
 }

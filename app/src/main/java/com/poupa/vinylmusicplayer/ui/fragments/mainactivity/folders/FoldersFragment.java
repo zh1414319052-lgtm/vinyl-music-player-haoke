@@ -85,7 +85,7 @@ public class FoldersFragment
 
     private String sortOrder;
 
-    private FoldersFragment() {
+    public FoldersFragment() {
         accentColor = PreferenceUtil.getInstance().getAccentColor();
     }
 

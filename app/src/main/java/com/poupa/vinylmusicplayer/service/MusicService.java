@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.database.ContentObserver;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -37,6 +38,7 @@ import androidx.annotation.RequiresApi;
 import androidx.core.util.Predicate;
 import androidx.media.MediaBrowserServiceCompat;
 
+import com.poupa.vinylmusicplayer.App;
 import com.poupa.vinylmusicplayer.R;
 import com.poupa.vinylmusicplayer.appwidgets.AppWidgetBig;
 import com.poupa.vinylmusicplayer.appwidgets.AppWidgetCard;
@@ -62,6 +64,7 @@ import com.poupa.vinylmusicplayer.service.notification.PlayingNotification;
 import com.poupa.vinylmusicplayer.service.notification.PlayingNotificationImplApi19;
 import com.poupa.vinylmusicplayer.service.notification.PlayingNotificationImplApi24;
 import com.poupa.vinylmusicplayer.service.playback.Playback;
+import com.poupa.vinylmusicplayer.util.AppLocaleHelper;
 import com.poupa.vinylmusicplayer.util.MusicUtil;
 import com.poupa.vinylmusicplayer.util.OopsHandler;
 import com.poupa.vinylmusicplayer.util.PackageValidator;
@@ -212,8 +215,24 @@ public class MusicService extends MediaBrowserServiceCompat implements SharedPre
     }
 
     @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(AppLocaleHelper.wrapContext(base));
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        AppLocaleHelper.applyToApplication(this);
+        final App app = App.getInstance();
+        if (app != null) {
+            app.refreshLocalizedStaticStrings();
+        }
+    }
+
+    @Override
     public void onCreate() {
         super.onCreate();
+        AppLocaleHelper.applyToApplication(this);
 
         final PowerManager powerManager = (PowerManager) getSystemService(Context.POWER_SERVICE);
         wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, getClass().getName());
@@ -1047,7 +1066,7 @@ public class MusicService extends MediaBrowserServiceCompat implements SharedPre
             if (playback == null) {return;}
 
             final String mode = PreferenceUtil.getInstance().getReplayGainSourceMode();
-            if (!mode.equals(PreferenceUtil.RG_SOURCE_MODE_NONE)) {
+            if (mode != null && !PreferenceUtil.RG_SOURCE_MODE_NONE.equals(mode)) {
                 Song song = getCurrentSong();
 
                 float adjustDB = 0.0f;
@@ -1058,25 +1077,27 @@ public class MusicService extends MediaBrowserServiceCompat implements SharedPre
                 float rgpTrack = song.replayGainPeakTrack;
                 float rgpAlbum = song.replayGainPeakAlbum;
 
-                if (mode == PreferenceUtil.RG_SOURCE_MODE_ALBUM) {
-                    adjustDB = (rgTrack == 0.0f ? adjustDB : rgTrack);
-                    adjustDB = (rgAlbum == 0.0f ? adjustDB : rgAlbum);
-                    peak = (rgpTrack == 1.0f ? peak : rgpTrack);
-                    peak = (rgpAlbum == 1.0f ? peak : rgpAlbum);
-                } else if (mode == PreferenceUtil.RG_SOURCE_MODE_TRACK) {
-                    adjustDB = (rgAlbum == 0.0f ? adjustDB : rgAlbum);
-                    adjustDB = (rgTrack == 0.0f ? adjustDB : rgTrack);
-                    peak = (rgpAlbum == 1.0f ? peak : rgpAlbum);
-                    peak = (rgpTrack == 1.0f ? peak : rgpTrack);
+                if (PreferenceUtil.RG_SOURCE_MODE_ALBUM.equals(mode)) {
+                    adjustDB = (rgTrack == 0.0f || Float.isNaN(rgTrack) ? adjustDB : rgTrack);
+                    adjustDB = (rgAlbum == 0.0f || Float.isNaN(rgAlbum) ? adjustDB : rgAlbum);
+                    peak = (rgpTrack == 1.0f || Float.isNaN(rgpTrack) ? peak : rgpTrack);
+                    peak = (rgpAlbum == 1.0f || Float.isNaN(rgpAlbum) ? peak : rgpAlbum);
+                } else if (PreferenceUtil.RG_SOURCE_MODE_TRACK.equals(mode)) {
+                    adjustDB = (rgAlbum == 0.0f || Float.isNaN(rgAlbum) ? adjustDB : rgAlbum);
+                    adjustDB = (rgTrack == 0.0f || Float.isNaN(rgTrack) ? adjustDB : rgTrack);
+                    peak = (rgpAlbum == 1.0f || Float.isNaN(rgpAlbum) ? peak : rgpAlbum);
+                    peak = (rgpTrack == 1.0f || Float.isNaN(rgpTrack) ? peak : rgpTrack);
                 }
 
-                if (adjustDB == 0) {
+                if (adjustDB == 0.0f || Float.isNaN(adjustDB)) {
                     adjustDB = PreferenceUtil.getInstance().getRgPreampWithoutTag();
                 } else {
                     adjustDB += PreferenceUtil.getInstance().getRgPreampWithTag();
 
-                    float peakDB = -20.0f * ((float) Math.log10(peak));
-                    adjustDB = Math.min(adjustDB, peakDB);
+                    if (peak > 0.0f && !Float.isNaN(peak)) {
+                        float peakDB = -20.0f * ((float) Math.log10(peak));
+                        adjustDB = Math.min(adjustDB, peakDB);
+                    }
                 }
 
                 playback.setReplayGain(adjustDB);

@@ -429,4 +429,15 @@
 
     <string name="write_permission">Always ask for write permission</string>
     <string name="pref_summary_write_permission">To revoke already granted permission, go to android settings for this app, then &quot;Storage &amp; cache&quot; and revoke external storage</string>
+
+    <!-- Bilingual app name, theme labels, and Haoke community edition entries -->
+    <string name="app_name">Vinyl Music Player</string>
+    <string name="app_short_name">Vinyl Music Player</string>
+    <string name="card">Card</string>
+    <string name="flat">Flat</string>
+    <string name="unknown">Unknown</string>
+    <string name="unable_to_load">Unable to load</string>
+    <string name="cannot_open_link">No app found to open this link</string>
+    <string name="haoke_tools">Haoke Tools</string>
+    <string name="haoke_tools_summary">Community-enhanced build based on Vinyl Music Player · haoke.org</string>
 </resources>

@@ -71,7 +71,8 @@ public abstract class AbsBaseActivity extends AbsThemeActivity {
     }
 
     public View getSnackBarContainer() {
-        return getWindow().getDecorView();
+        final View slidingPanel = getWindow() != null ? getWindow().findViewById(R.id.sliding_panel) : null;
+        return slidingPanel != null ? slidingPanel : getWindow().getDecorView();
     }
 
     protected void setPermissionDeniedMessage(String message) {
@@ -103,14 +104,22 @@ public abstract class AbsBaseActivity extends AbsThemeActivity {
     public void onRequestPermissionsResult(final int requestCode, @NonNull final String[] permissions, @NonNull final int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == PERMISSION_REQUEST) {
-            for (final int grantResult : grantResults) {
-                if (grantResult != PackageManager.PERMISSION_GRANTED) {
+            for (int i = 0; i < grantResults.length; i++) {
+                if (grantResults[i] != PackageManager.PERMISSION_GRANTED) {
                     final String message = getPermissionDeniedMessage();
+                    boolean shouldShowRationale = false;
+                    for (int j = 0; j < grantResults.length && j < permissions.length; j++) {
+                        if (grantResults[j] != PackageManager.PERMISSION_GRANTED
+                                && ActivityCompat.shouldShowRequestPermissionRationale(this, permissions[j])) {
+                            shouldShowRationale = true;
+                            break;
+                        }
+                    }
                     try {
                         final View container = getSnackBarContainer();
                         final Snackbar snackbar = Snackbar.make(container, message, BaseTransientBottomBar.LENGTH_INDEFINITE);
 
-                        if (ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
+                        if (shouldShowRationale) {
                             //User has denied from permission dialog
                             snackbar.setAction(R.string.action_grant, view -> requestPermissions())
                                     .setActionTextColor(ThemeStore.accentColor(this))

@@ -38,6 +38,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * @author Karim Abou Zeid (kabouzeid)
  */
 public class SleepTimerDialog extends DialogFragment {
+    private static final int MAX_SLEEP_TIMER_MINUTES = 10_080;
+    private static final int MAX_SEEK_ARC_MINUTES = 120;
+
     SeekArc seekArc;
     private EditText timerDisplay;
     private CheckBox shouldFinishLastSong;
@@ -50,7 +53,9 @@ public class SleepTimerDialog extends DialogFragment {
     @Override
     public void onDismiss(@NonNull DialogInterface dialog) {
         super.onDismiss(dialog);
-        timerUpdater.cancel();
+        if (timerUpdater != null) {
+            timerUpdater.cancel();
+        }
     }
 
     @NonNull
@@ -69,14 +74,16 @@ public class SleepTimerDialog extends DialogFragment {
                 .onPositive((dialog, which) -> {
                     PreferenceUtil.getInstance().setSleepTimerFinishMusic(shouldFinishLastSong.isChecked());
 
-                    final int minutes = seekArcProgress;
+                    final int minutes = Math.max(0, Math.min(seekArcProgress, MAX_SLEEP_TIMER_MINUTES));
 
                     PendingIntent pi = makeTimerPendingIntent(PendingIntent.FLAG_CANCEL_CURRENT);
 
-                    final long nextSleepTimerElapsedTime = SystemClock.elapsedRealtime() + minutes * 60 * 1000;
+                    final long nextSleepTimerElapsedTime = SystemClock.elapsedRealtime() + minutes * 60_000L;
                     PreferenceUtil.getInstance().setNextSleepTimerElapsedRealtime(nextSleepTimerElapsedTime);
                     AlarmManager am = (AlarmManager) activity.getSystemService(Context.ALARM_SERVICE);
-                    am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, nextSleepTimerElapsedTime, pi);
+                    if (am != null && pi != null) {
+                        am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, nextSleepTimerElapsedTime, pi);
+                    }
 
                     SafeToast.show(activity, activity.getResources().getString(R.string.sleep_timer_set, minutes));
                 })
@@ -84,7 +91,9 @@ public class SleepTimerDialog extends DialogFragment {
                     final PendingIntent previous = makeTimerPendingIntent(PendingIntent.FLAG_NO_CREATE);
                     if (previous != null) {
                         AlarmManager am = (AlarmManager) activity.getSystemService(Context.ALARM_SERVICE);
-                        am.cancel(previous);
+                        if (am != null) {
+                            am.cancel(previous);
+                        }
                         previous.cancel();
                         SafeToast.show(activity, activity.getResources().getString(R.string.sleep_timer_canceled));
                     }
@@ -123,9 +132,9 @@ public class SleepTimerDialog extends DialogFragment {
             seekArc.setLayoutParams(layoutParams);
         });
 
-        seekArcProgress = PreferenceUtil.getInstance().getLastSleepTimerValue();
+        seekArcProgress = Math.max(0, Math.min(PreferenceUtil.getInstance().getLastSleepTimerValue(), MAX_SLEEP_TIMER_MINUTES));
         updateTimeDisplayTime();
-        seekArc.setProgress(seekArcProgress);
+        seekArc.setProgress(Math.min(seekArcProgress, MAX_SEEK_ARC_MINUTES));
 
         timerDisplay.addTextChangedListener(new TextWatcher() {
             @Override
@@ -144,27 +153,42 @@ public class SleepTimerDialog extends DialogFragment {
                     return;
                 }
                 changingText.set(true);
-                String val = s.toString();
-                if (val.isEmpty()) {
-                    val = "0";
+                try {
+                    final String val = s != null ? s.toString().trim() : "";
+                    int parsed = 0;
+                    if (!val.isEmpty()) {
+                        try {
+                            final long raw = Long.parseLong(val);
+                            parsed = (int) Math.max(0L, Math.min(raw, MAX_SLEEP_TIMER_MINUTES));
+                        } catch (NumberFormatException ignored) {
+                            parsed = MAX_SLEEP_TIMER_MINUTES;
+                        }
+                    }
+                    seekArcProgress = parsed;
+                    seekArc.setProgress(Math.min(parsed, MAX_SEEK_ARC_MINUTES));
+                    PreferenceUtil.getInstance().setLastSleepTimerValue(seekArcProgress);
+                } finally {
+                    changingText.set(false);
                 }
-                seekArc.setProgress(Integer.parseInt(val));
-                seekArcProgress = Integer.parseInt(val);
-                PreferenceUtil.getInstance().setLastSleepTimerValue(seekArcProgress);
-                changingText.set(false);
             }
         });
 
         seekArc.setOnSeekArcChangeListener(new SeekArc.OnSeekArcChangeListener() {
             @Override
             public void onProgressChanged(@NonNull SeekArc seekArc, int i, boolean b) {
-                if (i < 1) {
-                    seekArc.setProgress(0);
+                if (changingText.get()) {
                     return;
                 }
-                seekArcProgress = i;
-                if (!changingText.get()) {
+                final int clamped = Math.max(0, Math.min(i, MAX_SEEK_ARC_MINUTES));
+                if (seekArcProgress == clamped) {
+                    return;
+                }
+                seekArcProgress = clamped;
+                changingText.set(true);
+                try {
                     updateTimeDisplayTime();
+                } finally {
+                    changingText.set(false);
                 }
             }
 
@@ -187,11 +211,15 @@ public class SleepTimerDialog extends DialogFragment {
     }
 
     private PendingIntent makeTimerPendingIntent(int flag) {
-        return PendingIntentCompat.getService(getActivity(), 0, makeTimerIntent(), flag);
+        final Activity act = getActivity();
+        if (act == null) {
+            return null;
+        }
+        return PendingIntentCompat.getService(act, 0, makeTimerIntent(act), flag);
     }
 
-    private Intent makeTimerIntent() {
-        Intent intent = new Intent(getActivity(), MusicService.class);
+    private Intent makeTimerIntent(@NonNull Context context) {
+        Intent intent = new Intent(context, MusicService.class);
         if (shouldFinishLastSong.isChecked()) {
             return intent.setAction(MusicService.ACTION_PENDING_QUIT);
         }
@@ -209,7 +237,7 @@ public class SleepTimerDialog extends DialogFragment {
 
     private class TimerUpdater extends CountDownTimer {
         TimerUpdater() {
-            super(PreferenceUtil.getInstance().getNextSleepTimerElapsedRealTime() - SystemClock.elapsedRealtime(), 1000);
+            super(Math.max(0L, PreferenceUtil.getInstance().getNextSleepTimerElapsedRealTime() - SystemClock.elapsedRealtime()), 1000);
         }
 
         @Override

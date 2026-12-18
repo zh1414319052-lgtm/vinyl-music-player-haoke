@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Vinyl Music Player</string>
-    <string name="app_short_name" translatable="false">Vinyl</string>
-
     <string name="adrien_poupa" translatable="false">Adrien Poupa</string>
     <string name="karim_abou_zeid" translatable="false">Karim Abou Zeid</string>
     <string name="aidan_follestad" translatable="false">Aidan Follestad</string>
@@ -15,9 +12,6 @@
     <string name="google_plus" translatable="false">Google Plus</string>
     <string name="git_hub" translatable="false">GitHub</string>
     <string name="twitter" translatable="false">Twitter</string>
-
-    <string name="card" translatable="false">Card</string>
-    <string name="flat" translatable="false">Flat</string>
 
     <string name="license_dialog_style" translatable="false">
         body {

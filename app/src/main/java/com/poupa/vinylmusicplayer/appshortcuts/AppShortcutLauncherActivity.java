@@ -1,6 +1,7 @@
 package com.poupa.vinylmusicplayer.appshortcuts;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 
@@ -14,6 +15,7 @@ import com.poupa.vinylmusicplayer.model.smartplaylist.LastAddedPlaylist;
 import com.poupa.vinylmusicplayer.model.smartplaylist.MyTopTracksPlaylist;
 import com.poupa.vinylmusicplayer.model.smartplaylist.ShuffleAllPlaylist;
 import com.poupa.vinylmusicplayer.service.MusicService;
+import com.poupa.vinylmusicplayer.util.AppLocaleHelper;
 
 /**
  * @author Adrian Campos
@@ -26,6 +28,11 @@ public class AppShortcutLauncherActivity extends Activity {
     public static final int SHORTCUT_TYPE_TOP_TRACKS = 1;
     public static final int SHORTCUT_TYPE_LAST_ADDED = 2;
     public static final int SHORTCUT_TYPE_NONE = 3;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(AppLocaleHelper.wrapContext(newBase));
+    }
 
     @Override
     public void onCreate(Bundle savedInstanceState) {

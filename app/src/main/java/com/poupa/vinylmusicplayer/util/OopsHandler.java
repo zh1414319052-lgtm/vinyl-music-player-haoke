@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Looper;
 import android.text.TextUtils;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -21,6 +22,9 @@ import java.text.SimpleDateFormat;
 import java.util.Locale;
 
 public class OopsHandler implements UncaughtExceptionHandler {
+    private static final String TAG = OopsHandler.class.getSimpleName();
+    private static final int MAX_STACK_TRACE_CHARS = 16384;
+    private static final String TRUNCATION_NOTICE = "\n... [truncated]\n";
     @NonNull final Context context;
     private static final String NL = "\n";
 
@@ -45,9 +49,13 @@ public class OopsHandler implements UncaughtExceptionHandler {
                         .content(R.string.report_a_crash_invitation)
                         .autoDismiss(true)
                         .onPositive((dialog, which) -> {
-                            final Intent sendIntent = new Intent(context, BugReportActivity.class);
-                            sendIntent.putExtra(Intent.EXTRA_TEXT, errorContent);
-                            context.startActivity(sendIntent);
+                            try {
+                                final Intent sendIntent = new Intent(context, BugReportActivity.class);
+                                sendIntent.putExtra(Intent.EXTRA_TEXT, errorContent);
+                                context.startActivity(sendIntent);
+                            } catch (final Throwable t) {
+                                Log.e(TAG, "Failed to launch BugReportActivity", t);
+                            }
                             System.exit(0);
                         })
                         .onNegative(((dialog, which) -> System.exit(0)))
@@ -76,7 +84,11 @@ public class OopsHandler implements UncaughtExceptionHandler {
             result.append(NL);
         } catch (IOException ignore) {}
 
-        return result.toString();
+        final String full = result.toString();
+        if (full.length() > MAX_STACK_TRACE_CHARS) {
+            return full.substring(0, MAX_STACK_TRACE_CHARS) + TRUNCATION_NOTICE;
+        }
+        return full;
     }
 
     public static void collectStackTrace(@NonNull final Throwable exception) {

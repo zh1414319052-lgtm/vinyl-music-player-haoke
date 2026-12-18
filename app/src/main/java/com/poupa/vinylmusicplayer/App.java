@@ -1,6 +1,7 @@
 package com.poupa.vinylmusicplayer;
 
 import android.content.Context;
+import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.os.Build;
 
@@ -14,6 +15,7 @@ import com.poupa.vinylmusicplayer.model.Album;
 import com.poupa.vinylmusicplayer.model.Artist;
 import com.poupa.vinylmusicplayer.model.Genre;
 import com.poupa.vinylmusicplayer.model.Song;
+import com.poupa.vinylmusicplayer.util.AppLocaleHelper;
 
 /**
  * @author Karim Abou Zeid (kabouzeid)
@@ -29,11 +31,18 @@ public class App extends MultiDexApplication {
     private static Discography discography = null;
 
     @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(AppLocaleHelper.wrapContext(base));
+    }
+
+    @Override
     public void onCreate() {
         super.onCreate();
         app = this;
 
+        AppLocaleHelper.applyToApplication(this);
         context = getApplicationContext();
+        AppLocaleHelper.applyToApplication(context);
 
         // default theme
         if (!ThemeStore.isConfigured(this, 1)) {
@@ -43,19 +52,32 @@ public class App extends MultiDexApplication {
                     .commit();
         }
 
-        // Set up dynamic shortcuts
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
-            new DynamicShortcutManager(this).initDynamicShortcuts();
-        }
-
         // setup discography
         discography = new Discography();
 
-        final Resources resources = context.getResources();
+        refreshLocalizedStaticStrings();
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        AppLocaleHelper.applyToApplication(this);
+        if (context != null && context != this) {
+            AppLocaleHelper.applyToApplication(context);
+        }
+        refreshLocalizedStaticStrings();
+    }
+
+    public void refreshLocalizedStaticStrings() {
+        final Resources resources = getResources();
         Artist.UNKNOWN_ARTIST_DISPLAY_NAME = resources.getString(R.string.unknown_artist);
         Album.UNKNOWN_ALBUM_DISPLAY_NAME = resources.getString(R.string.unknown_album);
         Genre.UNKNOWN_GENRE_DISPLAY_NAME = resources.getString(R.string.unknown_genre);
-        Song.UNTITLED_DISPLAY_NAME =  resources.getString(R.string.untitled_song);
+        Song.UNTITLED_DISPLAY_NAME = resources.getString(R.string.untitled_song);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
+            new DynamicShortcutManager(this).initDynamicShortcuts();
+        }
     }
 
     public static App getInstance() {

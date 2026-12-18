@@ -201,7 +201,8 @@ public class AlbumAdapter extends AbsMultiSelectAdapter<AlbumAdapter.ViewHolder,
 
     @Override
     public long getItemId(int position) {
-        return dataSet.get(position).getId();
+        final long id = dataSet.get(position).getId();
+        return id == androidx.recyclerview.widget.RecyclerView.NO_ID ? -(position + 2L) : id;
     }
 
     @Override
@@ -253,14 +254,18 @@ public class AlbumAdapter extends AbsMultiSelectAdapter<AlbumAdapter.ViewHolder,
 
         @Override
         public void onClick(View v) {
+            final int position = getAdapterPosition();
+            if (position == androidx.recyclerview.widget.RecyclerView.NO_POSITION || position < 0 || position >= dataSet.size()) {
+                return;
+            }
             if (isInQuickSelectMode()) {
-                toggleChecked(getAdapterPosition());
+                toggleChecked(position);
             } else {
                 Pair<View, String>[] albumPairs = new Pair[]{
                         Pair.create(image,
                                 activity.getResources().getString(R.string.transition_album_art)
                         )};
-                NavigationUtil.goToAlbum(activity, dataSet.get(getAdapterPosition()).getId(), albumPairs);
+                NavigationUtil.goToAlbum(activity, dataSet.get(position).getId(), albumPairs);
             }
         }
 

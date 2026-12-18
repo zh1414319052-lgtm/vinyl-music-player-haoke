@@ -54,8 +54,9 @@ import com.poupa.vinylmusicplayer.util.Util;
 import org.jaudiotagger.audio.AudioFile;
 import org.jaudiotagger.tag.FieldKey;
 import org.jaudiotagger.tag.Tag;
+import org.jaudiotagger.tag.images.AndroidArtwork;
 import org.jaudiotagger.tag.images.Artwork;
-import org.jaudiotagger.tag.images.ArtworkFactory;
+import org.jaudiotagger.tag.reference.PictureTypes;
 
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -422,18 +423,42 @@ public abstract class AbsTagEditorActivity extends AbsBaseActivity {
 
                 Artwork artwork = null;
                 if (info.artworkInfo != null && info.artworkInfo.artwork != null) {
-                    try (AutoDeleteTempFile albumArtFile = AutoDeleteTempFile.create(null, "png")){
-                        info.artworkInfo.artwork.compress(Bitmap.CompressFormat.PNG, 0, new FileOutputStream(albumArtFile.get().getCanonicalFile()));
-                        artwork = ArtworkFactory.createArtworkFromFile(albumArtFile.get());
-                    } catch (IOException e) {
+                    try (AutoDeleteTempFile albumArtFile = AutoDeleteTempFile.create(null, "png")) {
+                        final Bitmap bitmap = info.artworkInfo.artwork;
+                        try (FileOutputStream outputStream = new FileOutputStream(albumArtFile.get().getCanonicalFile())) {
+                            bitmap.compress(Bitmap.CompressFormat.PNG, 0, outputStream);
+                        }
+                        // Use AndroidArtwork and pre-populate dimensions so Vorbis/Opus/FLAC
+                        // tagging never invokes javax.imageio.ImageIO (absent on Android).
+                        final AndroidArtwork androidArtwork = new AndroidArtwork() {
+                            @Override
+                            public boolean setImageFromData() {
+                                return getBinaryData() != null && getWidth() > 0 && getHeight() > 0;
+                            }
+                        };
+                        androidArtwork.setFromFile(albumArtFile.get());
+                        androidArtwork.setMimeType("image/png");
+                        androidArtwork.setPictureType(PictureTypes.DEFAULT_ID);
+                        androidArtwork.setDescription("");
+                        androidArtwork.setWidth(bitmap.getWidth());
+                        androidArtwork.setHeight(bitmap.getHeight());
+                        artwork = androidArtwork;
+                    } catch (IOException | LinkageError e) {
                         OopsHandler.collectStackTrace(e);
                     }
                 }
 
                 int counter = 0;
                 for (Song song : info.songs) {
+                    final Activity act = activity.get();
+                    if (act == null) {
+                        break;
+                    }
                     publishProgress(++counter, info.songs.size());
-                    try (AutoCloseAudioFile audioFile = SAFUtil.loadReadWriteableAudioFile(activity.get(), song)) {
+                    try (AutoCloseAudioFile audioFile = SAFUtil.loadReadWriteableAudioFile(act, song)) {
+                        if (audioFile == null) {
+                            continue;
+                        }
                         final Tag tag = audioFile.get().getTagOrCreateAndSetDefault();
 
                         if (info.fieldKeyValueMap != null) {
@@ -471,8 +496,8 @@ public abstract class AbsTagEditorActivity extends AbsBaseActivity {
                             }
                         }
 
-                        SAFUtil.write(activity.get(), audioFile, song);
-                    } catch (@NonNull Exception | NoSuchMethodError | VerifyError e) {
+                        SAFUtil.write(act, audioFile, song);
+                    } catch (@NonNull Exception | LinkageError e) {
                         OopsHandler.collectStackTrace(e);
                     }
                 }
