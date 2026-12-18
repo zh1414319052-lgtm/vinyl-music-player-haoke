@@ -16,6 +16,7 @@ import com.poupa.vinylmusicplayer.model.Artist;
 import com.poupa.vinylmusicplayer.model.Genre;
 import com.poupa.vinylmusicplayer.model.Song;
 import com.poupa.vinylmusicplayer.util.AppLocaleHelper;
+import com.poupa.vinylmusicplayer.util.DynamicThemeUtil;
 
 /**
  * @author Karim Abou Zeid (kabouzeid)
@@ -51,6 +52,7 @@ public class App extends MultiDexApplication {
                     .accentColorRes(R.color.md_pink_A400)
                     .commit();
         }
+        DynamicThemeUtil.applyIfEnabled(this);
 
         // setup discography
         discography = new Discography();

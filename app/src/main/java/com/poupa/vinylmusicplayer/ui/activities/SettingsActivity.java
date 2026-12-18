@@ -38,10 +38,14 @@ import com.poupa.vinylmusicplayer.appshortcuts.DynamicShortcutManager;
 import com.poupa.vinylmusicplayer.databinding.ActivityPreferencesBinding;
 import com.poupa.vinylmusicplayer.dialogs.BottomSheetDialog.BottomSheetDialogWithButtons;
 import com.poupa.vinylmusicplayer.dialogs.BottomSheetDialog.BottomSheetDialogWithButtons.ButtonInfo;
+import com.poupa.vinylmusicplayer.dialogs.ReplayGainScanDialog;
+import com.poupa.vinylmusicplayer.preferences.BalancePreference;
+import com.poupa.vinylmusicplayer.preferences.BalancePreferenceDialog;
 import com.poupa.vinylmusicplayer.preferences.BlacklistPreference;
 import com.poupa.vinylmusicplayer.preferences.BlacklistPreferenceDialog;
 import com.poupa.vinylmusicplayer.preferences.ExportSettingsPreference;
 import com.poupa.vinylmusicplayer.preferences.ExportSettingsPreferenceDialog;
+import com.poupa.vinylmusicplayer.preferences.FullBackupActivity;
 import com.poupa.vinylmusicplayer.preferences.LibraryPreference;
 import com.poupa.vinylmusicplayer.preferences.LibraryPreferenceDialog;
 import com.poupa.vinylmusicplayer.preferences.NowPlayingScreenPreference;
@@ -52,14 +56,19 @@ import com.poupa.vinylmusicplayer.preferences.SharedPreferencesImporter;
 import com.poupa.vinylmusicplayer.preferences.SmartPlaylistPreference;
 import com.poupa.vinylmusicplayer.preferences.SmartPlaylistPreferenceDialog;
 import com.poupa.vinylmusicplayer.preferences.SongConfirmationPreference;
+import com.poupa.vinylmusicplayer.preferences.WhitelistPreference;
+import com.poupa.vinylmusicplayer.preferences.WhitelistPreferenceDialog;
+import com.poupa.vinylmusicplayer.provider.VinylExtrasStore;
 import com.poupa.vinylmusicplayer.service.MusicService;
 import com.poupa.vinylmusicplayer.ui.activities.base.AbsBaseActivity;
 import com.poupa.vinylmusicplayer.ui.fragments.player.NowPlayingScreen;
+import com.poupa.vinylmusicplayer.util.DynamicThemeUtil;
 import com.poupa.vinylmusicplayer.util.FileUtil;
 import com.poupa.vinylmusicplayer.util.ImageTheme.ThemeStyleUtil;
 import com.poupa.vinylmusicplayer.util.MusicUtil;
 import com.poupa.vinylmusicplayer.util.NavigationUtil;
 import com.poupa.vinylmusicplayer.util.PreferenceUtil;
+import com.poupa.vinylmusicplayer.util.SafeToast;
 import com.poupa.vinylmusicplayer.util.VinylMusicPlayerColorUtil;
 
 import java.io.File;
@@ -117,11 +126,13 @@ public class SettingsActivity extends AbsBaseActivity implements ColorChooserDia
         final int title = dialog.getTitle();
         if (title == R.string.primary_color) {
             PreferenceUtil.getInstance().setPrimaryColor(selectedColor);
+            PreferenceUtil.getInstance().setManualColors(selectedColor, PreferenceUtil.getInstance().getAccentColor());
             ThemeStore.editTheme(this)
                     .primaryColor(selectedColor)
                     .commit();
         } else if (title == R.string.accent_color) {
             PreferenceUtil.getInstance().setAccentColor(selectedColor);
+            PreferenceUtil.getInstance().setManualColors(PreferenceUtil.getInstance().getPrimaryColor(), selectedColor);
             ThemeStore.editTheme(this)
                     .accentColor(selectedColor)
                     .commit();
@@ -157,8 +168,8 @@ public class SettingsActivity extends AbsBaseActivity implements ColorChooserDia
                     new ActivityResultContracts.StartActivityForResult(), result -> {
                         // Set the theming and recreate the settings activity after importing.
                         Activity activity = getActivity();
-                        if(result != null) {
-                            ThemeStore.editTheme(activity).primaryColor(PreferenceUtil.getInstance().getPrimaryColor()).commit();;
+                        if (activity != null && result != null && result.getResultCode() == Activity.RESULT_OK) {
+                            ThemeStore.editTheme(activity).primaryColor(PreferenceUtil.getInstance().getPrimaryColor()).commit();
                             ThemeStore.editTheme(activity).accentColor(PreferenceUtil.getInstance().getAccentColor()).commit();
                             activity.recreate();
                         }
@@ -212,6 +223,10 @@ public class SettingsActivity extends AbsBaseActivity implements ColorChooserDia
                 return NowPlayingScreenPreferenceDialog.newInstance();
             } else if (preference instanceof BlacklistPreference) {
                 return BlacklistPreferenceDialog.newInstance();
+            } else if (preference instanceof WhitelistPreference) {
+                return WhitelistPreferenceDialog.newInstance();
+            } else if (preference instanceof BalancePreference) {
+                return BalancePreferenceDialog.newInstance();
             } else if (preference instanceof LibraryPreference) {
                 return LibraryPreferenceDialog.newInstance();
             } else if (preference instanceof PreAmpPreference) {
@@ -267,21 +282,25 @@ public class SettingsActivity extends AbsBaseActivity implements ColorChooserDia
                     ArrayList<CharSequence> entries = new ArrayList<>(Arrays.asList(listPref.getEntries()));
                     ArrayList<CharSequence> values = new ArrayList<>(Arrays.asList(listPref.getEntryValues()));
 
-                    values.add(PreferenceUtil.GENERAL_THEME_FOLLOW_SYSTEM_LIGHT_OR_DARK);
-                    entries.add(String.format("%s\n%s",
-                            context.getString(R.string.follow_system_theme_name),
-                            MusicUtil.buildInfoString(
-                                    context.getString(R.string.light_theme_name),
-                                    context.getString(R.string.dark_theme_name)
-                            )));
+                    if (!values.contains(PreferenceUtil.GENERAL_THEME_FOLLOW_SYSTEM_LIGHT_OR_DARK)) {
+                        values.add(PreferenceUtil.GENERAL_THEME_FOLLOW_SYSTEM_LIGHT_OR_DARK);
+                        entries.add(String.format("%s\n%s",
+                                context.getString(R.string.follow_system_theme_name),
+                                MusicUtil.buildInfoString(
+                                        context.getString(R.string.light_theme_name),
+                                        context.getString(R.string.dark_theme_name)
+                                )));
+                    }
 
-                    values.add(PreferenceUtil.GENERAL_THEME_FOLLOW_SYSTEM_LIGHT_OR_BLACK);
-                    entries.add(String.format("%s\n%s",
-                            context.getString(R.string.follow_system_theme_name),
-                            MusicUtil.buildInfoString(
-                                    context.getString(R.string.light_theme_name),
-                                    context.getString(R.string.black_theme_name)
-                            )));
+                    if (!values.contains(PreferenceUtil.GENERAL_THEME_FOLLOW_SYSTEM_LIGHT_OR_BLACK)) {
+                        values.add(PreferenceUtil.GENERAL_THEME_FOLLOW_SYSTEM_LIGHT_OR_BLACK);
+                        entries.add(String.format("%s\n%s",
+                                context.getString(R.string.follow_system_theme_name),
+                                MusicUtil.buildInfoString(
+                                        context.getString(R.string.light_theme_name),
+                                        context.getString(R.string.black_theme_name)
+                                )));
+                    }
 
                     listPref.setEntries(entries.toArray(new CharSequence[0]));
                     listPref.setEntryValues(values.toArray(new CharSequence[0]));
@@ -345,10 +364,31 @@ public class SettingsActivity extends AbsBaseActivity implements ColorChooserDia
                 whitelistEnabled.setChecked(PreferenceUtil.getInstance().getWhitelistEnabled());
             }
           
+            final TwoStatePreference dynamicColorsPref = findPreference(PreferenceUtil.DYNAMIC_COLORS_ENABLED);
+            final boolean dynamicActive = DynamicThemeUtil.isSupported() && PreferenceUtil.getInstance().isDynamicColorsEnabled();
+            if (dynamicColorsPref != null) {
+                if (!DynamicThemeUtil.isSupported()) {
+                    dynamicColorsPref.setVisible(false);
+                } else {
+                    dynamicColorsPref.setVisible(true);
+                    dynamicColorsPref.setChecked(dynamicActive);
+                    dynamicColorsPref.setOnPreferenceChangeListener((preference, newValue) -> {
+                        final Activity act = getActivity();
+                        if (act != null) {
+                            DynamicThemeUtil.setEnabled(act, (Boolean) newValue);
+                            act.recreate();
+                        }
+                        return true;
+                    });
+                }
+            }
+
             final ATEColorPreference primaryColorPref = findPreference(PreferenceUtil.PRIMARY_COLOR);
             if (getActivity() != null && primaryColorPref != null) {
                 final int primaryColor = PreferenceUtil.getInstance().getPrimaryColor();
                 primaryColorPref.setColor(primaryColor, ColorUtil.darkenColor(primaryColor));
+                primaryColorPref.setEnabled(!dynamicActive);
+                primaryColorPref.setSummary(dynamicActive ? R.string.pref_summary_dynamic_colors_locked : R.string.primary_color_desc);
                 primaryColorPref.setOnPreferenceClickListener(preference -> {
                     new ColorChooserDialog.Builder(getActivity(), R.string.primary_color)
                             .accentMode(false)
@@ -364,6 +404,8 @@ public class SettingsActivity extends AbsBaseActivity implements ColorChooserDia
             if (getActivity() != null && accentColorPref != null) {
                 final int accentColor = PreferenceUtil.getInstance().getAccentColor();
                 accentColorPref.setColor(accentColor, ColorUtil.darkenColor(accentColor));
+                accentColorPref.setEnabled(!dynamicActive);
+                accentColorPref.setSummary(dynamicActive ? R.string.pref_summary_dynamic_colors_locked : R.string.accent_color_desc);
                 accentColorPref.setOnPreferenceClickListener(preference -> {
                     new ColorChooserDialog.Builder(getActivity(), R.string.accent_color)
                             .accentMode(true)
@@ -468,9 +510,83 @@ public class SettingsActivity extends AbsBaseActivity implements ColorChooserDia
             if (gaplessPlayback != null) {
                 gaplessPlayback.setChecked(PreferenceUtil.getInstance().gaplessPlayback());
                 gaplessPlayback.setOnPreferenceChangeListener((preference, newValue) -> {
-                    // Save preference
-                    PreferenceUtil.getInstance().setGaplessPlayback((Boolean) newValue);
+                    final boolean enabled = (Boolean) newValue;
+                    PreferenceUtil.getInstance().setGaplessPlayback(enabled);
+                    if (enabled && PreferenceUtil.getInstance().getCrossfadeDurationSeconds() > 0) {
+                        PreferenceUtil.getInstance().setCrossfadeDurationSeconds(0);
+                        final ListPreference cf = findPreference(PreferenceUtil.CROSSFADE_DURATION_SECONDS);
+                        if (cf != null) {
+                            cf.setValue("0");
+                            setSummary(cf, "0");
+                        }
+                        SafeToast.show(getContext(), R.string.gapless_disabled_crossfade);
+                    }
+                    return true;
+                });
+            }
 
+            final ListPreference crossfadePref = findPreference(PreferenceUtil.CROSSFADE_DURATION_SECONDS);
+            if (crossfadePref != null) {
+                setSummary(crossfadePref);
+                crossfadePref.setOnPreferenceChangeListener((preference, newValue) -> {
+                    setSummary(crossfadePref, newValue);
+                    try {
+                        final int sec = Integer.parseInt(String.valueOf(newValue));
+                        if (sec > 0 && PreferenceUtil.getInstance().gaplessPlayback()) {
+                            PreferenceUtil.getInstance().setGaplessPlayback(false);
+                            if (gaplessPlayback != null) {
+                                gaplessPlayback.setChecked(false);
+                            }
+                            SafeToast.show(getContext(), R.string.crossfade_disabled_gapless);
+                        }
+                    } catch (NumberFormatException ignored) {
+                    }
+                    return true;
+                });
+            }
+
+            final ListPreference minDurationPref = findPreference(PreferenceUtil.MIN_SONG_DURATION_SECONDS);
+            if (minDurationPref != null) {
+                setSummary(minDurationPref);
+                minDurationPref.setOnPreferenceChangeListener((preference, newValue) -> {
+                    setSummary(minDurationPref, newValue);
+                    return true;
+                });
+            }
+
+            final ListPreference bookmarkPref = findPreference(PreferenceUtil.BOOKMARK_THRESHOLD_MINUTES);
+            if (bookmarkPref != null) {
+                setSummary(bookmarkPref);
+                bookmarkPref.setOnPreferenceChangeListener((preference, newValue) -> {
+                    setSummary(bookmarkPref, newValue);
+                    return true;
+                });
+            }
+
+            final Preference scanRgPref = findPreference(PreferenceUtil.SCAN_REPLAYGAIN);
+            if (scanRgPref != null) {
+                scanRgPref.setOnPreferenceClickListener(preference -> {
+                    ReplayGainScanDialog.newInstance().show(getParentFragmentManager(), "SCAN_REPLAYGAIN_LIBRARY");
+                    return true;
+                });
+            }
+
+            final Preference exportFullBackup = findPreference(PreferenceUtil.EXPORT_FULL_BACKUP);
+            if (exportFullBackup != null) {
+                exportFullBackup.setOnPreferenceClickListener(preference -> {
+                    if (getContext() != null) {
+                        FullBackupActivity.startExport(getContext());
+                    }
+                    return true;
+                });
+            }
+
+            final Preference importFullBackup = findPreference(PreferenceUtil.IMPORT_FULL_BACKUP);
+            if (importFullBackup != null) {
+                importFullBackup.setOnPreferenceClickListener(preference -> {
+                    if (getContext() != null) {
+                        sharedPreferencesImporter.launch(FullBackupActivity.createImportIntent(getContext()));
+                    }
                     return true;
                 });
             }
@@ -488,12 +604,16 @@ public class SettingsActivity extends AbsBaseActivity implements ColorChooserDia
           
             final Preference equalizer = findPreference(PreferenceUtil.EQUALIZER);
             if (equalizer != null) {
+                equalizer.setEnabled(true);
                 if (!hasEqualizer()) {
-                    equalizer.setEnabled(false);
-                    equalizer.setSummary(getResources().getString(R.string.no_equalizer));
+                    equalizer.setSummary(getResources().getString(R.string.pref_summary_equalizer_fallback));
+                } else {
+                    equalizer.setSummary(null);
                 }
                 equalizer.setOnPreferenceClickListener(preference -> {
-                    NavigationUtil.openEqualizer(getActivity());
+                    if (getActivity() != null) {
+                        NavigationUtil.openEqualizer(getActivity());
+                    }
                     return true;
                 });
             }
@@ -550,6 +670,8 @@ public class SettingsActivity extends AbsBaseActivity implements ColorChooserDia
             updateNowPlayingScreen();
             updatePlaylistsSummary();
             updateConfirmationSongSummary();
+            updateWhitelistFoldersSummary();
+            updateAudioBalanceSummary();
         }
 
         private boolean hasEqualizer() {
@@ -590,7 +712,29 @@ public class SettingsActivity extends AbsBaseActivity implements ColorChooserDia
                 updatePlaylistsSummary();
             } else if (TextUtils.equals(key, PreferenceUtil.ENQUEUE_SONGS_DEFAULT_CHOICE)) {
                 updateConfirmationSongSummary();
+            } else if (TextUtils.equals(key, PreferenceUtil.AUDIO_BALANCE)) {
+                updateAudioBalanceSummary();
             }
+        }
+
+        private void updateWhitelistFoldersSummary() {
+            final Preference pref = findPreference(PreferenceUtil.WHITELIST_FOLDERS);
+            final Context context = getContext();
+            if (pref == null || context == null) return;
+            final ArrayList<String> paths = VinylExtrasStore.getInstance(context).getWhitelistPaths();
+            if (paths.isEmpty()) {
+                final String legacy = FileUtil.safeGetCanonicalPath(PreferenceUtil.getInstance().getStartDirectory());
+                pref.setSummary(context.getString(R.string.pref_summary_whitelist_folders_legacy, legacy));
+            } else {
+                pref.setSummary(context.getString(R.string.pref_summary_whitelist_folders_count, paths.size()));
+            }
+        }
+
+        private void updateAudioBalanceSummary() {
+            final Preference pref = findPreference(PreferenceUtil.AUDIO_BALANCE);
+            final Context context = getContext();
+            if (pref == null || context == null) return;
+            pref.setSummary(BalancePreferenceDialog.formatBalance(context, PreferenceUtil.getInstance().getAudioBalance()));
         }
 
         private void updateNowPlayingScreen() {

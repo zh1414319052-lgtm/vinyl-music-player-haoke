@@ -1,5 +1,6 @@
 package com.poupa.vinylmusicplayer.service.playback;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 /**
@@ -39,9 +40,26 @@ public interface Playback {
 
     void setDuckingFactor(float duckingFactor);
 
+    void setSleepFadeFactor(float factor);
+
+    void setAudioBalance(float balance);
+
+    boolean setPlaybackSpeed(float speed);
+
+    float getPlaybackSpeed();
+
+    boolean startCrossfadeTo(@NonNull String path, int durationMs);
+
+    void cancelCrossfade();
+
+    boolean isCrossfading();
+
     interface PlaybackCallbacks {
         void onTrackWentToNext();
 
         void onTrackEnded();
+
+        default void onAudioSessionIdChanged(int sessionId) {
+        }
     }
 }

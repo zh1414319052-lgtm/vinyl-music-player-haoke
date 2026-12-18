@@ -25,6 +25,48 @@
             android:summary="@string/pref_summary_remember_shuffle"
             android:title="@string/pref_title_remember_shuffle" />
 
+        <com.kabouzeid.appthemehelper.common.prefs.supportv7.ATEListPreference
+            app:iconSpaceReserved="false"
+            android:defaultValue="0"
+            android:entries="@array/pref_crossfade_duration_titles"
+            android:entryValues="@array/pref_crossfade_duration_values"
+            android:key="crossfade_duration_seconds"
+            android:negativeButtonText="@null"
+            android:positiveButtonText="@null"
+            android:summary="@string/pref_summary_crossfade_duration"
+            android:title="@string/pref_title_crossfade_duration" />
+
+        <com.kabouzeid.appthemehelper.common.prefs.supportv7.ATESwitchPreference
+            app:iconSpaceReserved="false"
+            android:defaultValue="false"
+            android:key="auto_play_on_headset_connect"
+            android:summary="@string/pref_summary_auto_play_headset"
+            android:title="@string/pref_title_auto_play_headset" />
+
+        <com.kabouzeid.appthemehelper.common.prefs.supportv7.ATEListPreference
+            app:iconSpaceReserved="false"
+            android:defaultValue="15"
+            android:entries="@array/pref_bookmark_threshold_titles"
+            android:entryValues="@array/pref_bookmark_threshold_values"
+            android:key="bookmark_threshold_minutes"
+            android:negativeButtonText="@null"
+            android:positiveButtonText="@null"
+            android:summary="@string/pref_summary_bookmark_threshold"
+            android:title="@string/pref_title_bookmark_threshold" />
+
+        <com.poupa.vinylmusicplayer.preferences.BalancePreference
+            app:iconSpaceReserved="false"
+            android:key="audio_balance"
+            android:summary="@string/pref_summary_audio_balance"
+            android:title="@string/pref_title_audio_balance" />
+
+        <com.kabouzeid.appthemehelper.common.prefs.supportv7.ATESwitchPreference
+            app:iconSpaceReserved="false"
+            android:defaultValue="false"
+            android:key="use_builtin_equalizer"
+            android:summary="@string/pref_summary_use_builtin_equalizer"
+            android:title="@string/pref_title_use_builtin_equalizer" />
+
         <com.kabouzeid.appthemehelper.common.prefs.supportv7.ATEPreference
             app:iconSpaceReserved="false"
             android:key="equalizer"
@@ -46,6 +88,12 @@
             android:summary="@string/pref_summary_rg_preamp"
             android:title="@string/pref_title_rg_preamp"
             />
+
+        <com.kabouzeid.appthemehelper.common.prefs.supportv7.ATEPreference
+            app:iconSpaceReserved="false"
+            android:key="scan_replaygain"
+            android:summary="@string/pref_summary_scan_replaygain"
+            android:title="@string/pref_title_scan_replaygain" />
 
     </com.kabouzeid.appthemehelper.common.prefs.supportv7.ATEPreferenceCategory>
 

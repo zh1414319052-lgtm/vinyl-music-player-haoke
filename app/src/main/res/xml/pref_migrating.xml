@@ -17,6 +17,17 @@
             android:title="@string/pref_title_import"
             android:summary="@string/pref_summary_import" />
 
+        <com.kabouzeid.appthemehelper.common.prefs.supportv7.ATEPreference
+            app:iconSpaceReserved="false"
+            android:key="export_full_backup"
+            android:title="@string/pref_title_export_full_backup"
+            android:summary="@string/pref_summary_export_full_backup" />
+
+        <com.kabouzeid.appthemehelper.common.prefs.supportv7.ATEPreference
+            app:iconSpaceReserved="false"
+            android:key="import_full_backup"
+            android:title="@string/pref_title_import_full_backup"
+            android:summary="@string/pref_summary_import_full_backup" />
 
     </com.kabouzeid.appthemehelper.common.prefs.supportv7.ATEPreferenceCategory>
 

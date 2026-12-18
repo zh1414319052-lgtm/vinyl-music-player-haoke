@@ -27,6 +27,24 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_playback_speed"
+        android:orderInCategory="2"
+        android:title="@string/action_playback_speed"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_ab_repeat"
+        android:orderInCategory="3"
+        android:title="@string/action_ab_repeat"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_scan_replaygain"
+        android:orderInCategory="4"
+        android:title="@string/action_scan_replaygain"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_equalizer"
         android:orderInCategory="99"
         android:title="@string/equalizer"

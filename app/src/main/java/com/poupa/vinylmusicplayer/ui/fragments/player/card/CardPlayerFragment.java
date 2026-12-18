@@ -208,16 +208,21 @@ public class CardPlayerFragment extends AbsPlayerFragment implements SlidingUpPa
     @Override
     public void onShow() {
         playbackControlsFragment.show();
+        notifyCoverShown();
     }
 
     @Override
     public void onHide() {
         playbackControlsFragment.hide();
+        notifyCoverHidden();
         onBackPressed();
     }
 
     @Override
     public boolean onBackPressed() {
+        if (handleLyricsBackPress()) {
+            return true;
+        }
         boolean wasExpanded = false;
         if (slidingUpPanelLayout != null) {
             wasExpanded = slidingUpPanelLayout.getPanelState() == SlidingUpPanelLayout.PanelState.EXPANDED;

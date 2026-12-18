@@ -11,6 +11,7 @@ import androidx.fragment.app.FragmentActivity;
 
 import com.poupa.vinylmusicplayer.R;
 import com.poupa.vinylmusicplayer.dialogs.AddToPlaylistDialog;
+import com.poupa.vinylmusicplayer.dialogs.ReplayGainScanDialog;
 import com.poupa.vinylmusicplayer.dialogs.SongDetailDialog;
 import com.poupa.vinylmusicplayer.dialogs.helper.DeleteSongsHelper;
 import com.poupa.vinylmusicplayer.helper.MusicPlayerRemote;
@@ -58,6 +59,9 @@ public class SongMenuHelper {
             if (activity instanceof PaletteColorHolder)
                 tagEditorIntent.putExtra(AbsTagEditorActivity.EXTRA_PALETTE, ((PaletteColorHolder) activity).getPaletteColor());
             activity.startActivity(tagEditorIntent);
+            return true;
+        } else if (menuItemId == R.id.action_scan_replaygain) {
+            ReplayGainScanDialog.newInstance(song.id).show(activity.getSupportFragmentManager(), "SCAN_REPLAYGAIN");
             return true;
         } else if (menuItemId == R.id.action_details) {
             SongDetailDialog.create(song).show(activity.getSupportFragmentManager(), "SONG_DETAILS");

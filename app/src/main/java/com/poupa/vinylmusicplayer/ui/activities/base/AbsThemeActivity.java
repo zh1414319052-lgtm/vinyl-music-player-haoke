@@ -15,6 +15,7 @@ import com.kabouzeid.appthemehelper.util.ColorUtil;
 import com.kabouzeid.appthemehelper.util.MaterialDialogsUtil;
 import com.poupa.vinylmusicplayer.R;
 import com.poupa.vinylmusicplayer.util.AppLocaleHelper;
+import com.poupa.vinylmusicplayer.util.DynamicThemeUtil;
 import com.poupa.vinylmusicplayer.util.OopsHandler;
 import com.poupa.vinylmusicplayer.util.PreferenceUtil;
 import com.poupa.vinylmusicplayer.util.Util;
@@ -38,6 +39,7 @@ public abstract class AbsThemeActivity extends ATHToolbarActivity {
         oopsHandler = new OopsHandler(this);
         Thread.setDefaultUncaughtExceptionHandler(oopsHandler);
 
+        DynamicThemeUtil.applyIfEnabled(this);
         setTheme(PreferenceUtil.getInstance().getGeneralTheme());
         super.onCreate(savedInstanceState);
         MaterialDialogsUtil.updateMaterialDialogsThemeSingleton(this);

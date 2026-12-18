@@ -20,6 +20,7 @@ import com.poupa.vinylmusicplayer.model.Genre;
 import com.poupa.vinylmusicplayer.model.Playlist;
 import com.poupa.vinylmusicplayer.ui.activities.AlbumDetailActivity;
 import com.poupa.vinylmusicplayer.ui.activities.ArtistDetailActivity;
+import com.poupa.vinylmusicplayer.ui.activities.EqualizerActivity;
 import com.poupa.vinylmusicplayer.ui.activities.GenreDetailActivity;
 import com.poupa.vinylmusicplayer.ui.activities.PlaylistDetailActivity;
 
@@ -95,15 +96,19 @@ public class NavigationUtil {
         final int sessionId = MusicPlayerRemote.getAudioSessionId();
         if (sessionId == AudioEffect.ERROR_BAD_VALUE) {
             SafeToast.show(activity, activity.getResources().getString(R.string.no_audio_ID));
-        } else {
-            try {
-                final Intent effects = new Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL);
-                effects.putExtra(AudioEffect.EXTRA_AUDIO_SESSION, sessionId);
-                effects.putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC);
-                activity.startActivityForResult(effects, 0);
-            } catch (@NonNull final ActivityNotFoundException notFound) {
-                SafeToast.show(activity, activity.getResources().getString(R.string.no_equalizer));
-            }
+            return;
+        }
+        if (PreferenceUtil.getInstance().useBuiltinEqualizer()) {
+            activity.startActivity(new Intent(activity, EqualizerActivity.class));
+            return;
+        }
+        try {
+            final Intent effects = new Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL);
+            effects.putExtra(AudioEffect.EXTRA_AUDIO_SESSION, sessionId);
+            effects.putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC);
+            activity.startActivityForResult(effects, 0);
+        } catch (@NonNull final ActivityNotFoundException | SecurityException notFound) {
+            activity.startActivity(new Intent(activity, EqualizerActivity.class));
         }
     }
 }

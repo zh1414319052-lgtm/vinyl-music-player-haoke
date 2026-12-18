@@ -21,14 +21,7 @@ public class StringUtil {
     private static final Pattern accentStripRegex = Pattern.compile("\\p{InCombiningDiacriticalMarks}+");
 
     public static int compareIgnoreAccent(@Nullable final String s1, @Nullable final String s2) {
-        // Null-proof comparison
-        if (s1 == null) {
-            return s2 == null ? 0 : -1;
-        } else if (s2 == null) {
-            return 1;
-        }
-
-        return collator.compare(s1, s2);
+        return PinyinUtil.compare(s1, s2);
     }
 
     /**

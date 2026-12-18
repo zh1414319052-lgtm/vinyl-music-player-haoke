@@ -59,6 +59,7 @@ public abstract class AbsSlidingMusicPanelActivity extends AbsMusicServiceActivi
         Fragment fragment; // must implement AbsPlayerFragment
         switch (currentNowPlayingScreen) {
             case FLAT:
+            case VINYL:
                 fragment = new FlatPlayerFragment();
                 break;
             case CARD:

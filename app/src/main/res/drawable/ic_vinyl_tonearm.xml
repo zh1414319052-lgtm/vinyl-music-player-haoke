@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="140dp"
+    android:height="180dp"
+    android:viewportWidth="140"
+    android:viewportHeight="180">
+    <!-- Pivot base at top-right (105, 24) -->
+    <path
+        android:fillColor="#FF2D2D32"
+        android:pathData="M105,6 A18,18 0 1,0 105,42 A18,18 0 1,0 105,6 Z" />
+    <path
+        android:fillColor="#FFB8BCC4"
+        android:pathData="M105,13 A11,11 0 1,0 105,35 A11,11 0 1,0 105,13 Z" />
+    <path
+        android:fillColor="#FF484B52"
+        android:pathData="M105,19 A5,5 0 1,0 105,29 A5,5 0 1,0 105,19 Z" />
+    <!-- Arm tube angled slightly toward the disc -->
+    <path
+        android:fillColor="#FFD7DBE2"
+        android:pathData="M102,24 L108,24 L76,128 L70,126 Z" />
+    <path
+        android:fillColor="#FFD7DBE2"
+        android:pathData="M71,124 L76,128 L61,150 L56,146 Z" />
+    <!-- Headshell / stylus cartridge -->
+    <path
+        android:fillColor="#FF25262B"
+        android:pathData="M53,142 L65,151 L55,165 L43,156 Z" />
+    <path
+        android:fillColor="#FFE2E5EB"
+        android:pathData="M48,154 L56,160 L54,163 L46,157 Z" />
+</vector>

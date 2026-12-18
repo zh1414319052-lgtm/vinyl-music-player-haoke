@@ -7,7 +7,8 @@ import com.poupa.vinylmusicplayer.R;
 
 public enum NowPlayingScreen {
     CARD(R.string.card, R.drawable.np_card, 0),
-    FLAT(R.string.flat, R.drawable.np_flat, 1);
+    FLAT(R.string.flat, R.drawable.np_flat, 1),
+    VINYL(R.string.vinyl, R.drawable.np_vinyl, 2);
 
     @StringRes
     public final int titleRes;

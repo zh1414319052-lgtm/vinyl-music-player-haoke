@@ -3,6 +3,7 @@ package com.poupa.vinylmusicplayer.discog;
 import android.content.Context;
 import android.os.Build;
 import android.os.Handler;
+import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -15,6 +16,7 @@ import com.poupa.vinylmusicplayer.model.Artist;
 import com.poupa.vinylmusicplayer.model.Genre;
 import com.poupa.vinylmusicplayer.model.Song;
 import com.poupa.vinylmusicplayer.provider.BlacklistStore;
+import com.poupa.vinylmusicplayer.provider.VinylExtrasStore;
 import com.poupa.vinylmusicplayer.sort.SongSortOrder;
 import com.poupa.vinylmusicplayer.ui.activities.base.AbsMusicServiceActivity;
 import com.poupa.vinylmusicplayer.util.FileUtil;
@@ -35,6 +37,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -52,6 +56,8 @@ public class Discography implements MusicServiceEventListener {
     private final Map<AbsMusicServiceActivity, Handler> attachedActivitiesAndQueue = new HashMap<>();
     private static final String TASK_QUEUE_COALESCENCE_TOKEN = "Discography.triggerSyncWithMediaStore";
     private final Collection<Runnable> changedListeners = new LinkedList<>();
+    private final ExecutorService initExecutor = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     // TODO This is not a singleton and should not be declared as such
     @NonNull
@@ -72,11 +78,24 @@ public class Discography implements MusicServiceEventListener {
         if (added) {
             activity.addMusicServiceEventListener(this);
 
-            if (getCacheState() == MemCache.ConsistencyState.UNINITIALIZED) {
-                // These operations are IO intensive and may take time, depending on the library size
-                // delay it till UI is availble
-                fetchAllSongs();
-                triggerSyncWithMediaStore(false);
+            final boolean shouldInit;
+            synchronized (cache) {
+                if (cache.consistencyState == MemCache.ConsistencyState.UNINITIALIZED) {
+                    cache.consistencyState = MemCache.ConsistencyState.REFRESHING;
+                    shouldInit = true;
+                } else {
+                    shouldInit = false;
+                }
+            }
+            if (shouldInit) {
+                // Load internal DB cache off the main thread to avoid cold-start jank on large libraries
+                initExecutor.execute(() -> {
+                    fetchAllSongs();
+                    mainHandler.post(() -> {
+                        notifyDiscographyChanged();
+                        triggerSyncWithMediaStore(false);
+                    });
+                });
             }
         }
     }
@@ -309,6 +328,10 @@ public class Discography implements MusicServiceEventListener {
     }
 
     private void addSong(@NonNull Song song, boolean cacheOnly) {
+        addSong(song, cacheOnly, true);
+    }
+
+    private void addSong(@NonNull Song song, boolean cacheOnly, boolean notify) {
         synchronized (cache) {
             // Race condition check: If the song has been added -> skip
             if (cache.songsById.containsKey(song.id)) {
@@ -353,7 +376,9 @@ public class Discography implements MusicServiceEventListener {
                 database.addSong(song);
             }
 
-            notifyDiscographyChanged();
+            if (notify) {
+                notifyDiscographyChanged();
+            }
         }
     }
 
@@ -392,24 +417,38 @@ public class Discography implements MusicServiceEventListener {
         // Zombies are tracks that are removed but still indexed by MediaStore
         final Predicate<Song> isZombie = (s) -> !(new File(s.data)).exists();
 
-        // Whitelist
+        // Whitelist (supports multi-folder list; falls back to legacy startDirectory if empty)
+        final ArrayList<String> whiteListedPaths = VinylExtrasStore.getInstance(context).getWhitelistPaths();
         final File startDirectory = PreferenceUtil.getInstance().getStartDirectory();
         final String startPath = FileUtil.safeGetCanonicalPath(startDirectory);
+        final boolean whitelistEnabled = PreferenceUtil.getInstance().getWhitelistEnabled();
         final Predicate<Song> isNotWhiteListed = (s) -> {
-            if (PreferenceUtil.getInstance().getWhitelistEnabled()) {
-                return !s.data.startsWith(startPath);
+            if (!whitelistEnabled) {
+                return false;
             }
-            return false;
+            if (!whiteListedPaths.isEmpty()) {
+                for (final String dir : whiteListedPaths) {
+                    if (isPathInsideDir(s.data, dir)) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            return !isPathInsideDir(s.data, startPath);
         };
 
         // Blacklist
         final ArrayList<String> blackListedPaths = BlacklistStore.getInstance(context).getPaths();
         final Predicate<Song> isBlackListed = (s) -> {
             for (final String path : blackListedPaths) {
-                if (s.data.startsWith(path)) return true;
+                if (isPathInsideDir(s.data, path)) return true;
             }
             return false;
         };
+
+        // Short audio filter
+        final long minDurationMs = PreferenceUtil.getInstance().getMinSongDurationMs();
+        final Predicate<Song> isTooShort = (s) -> minDurationMs > 0 && s.duration > 0 && s.duration < minDurationMs;
 
         final SyncWithMediaStoreAsyncTask.Progress counters = new SyncWithMediaStoreAsyncTask.Progress();
         final ArrayList<Song> alienSongs = MediaStoreBridge.getAllSongs(context);
@@ -417,6 +456,7 @@ public class Discography implements MusicServiceEventListener {
         for (final Song song : alienSongs) {
             if (isNotWhiteListed.test(song)) continue;
             if (isBlackListed.test(song)) continue;
+            if (isTooShort.test(song)) continue;
             if (isZombie.test(song)) continue;
 
             final Song matchedSong = getOrAddSong(song, counters);
@@ -536,14 +576,25 @@ public class Discography implements MusicServiceEventListener {
         cache.clear();
     }
 
+    private static boolean isPathInsideDir(@NonNull final String filePath, @NonNull final String dirPath) {
+        if (dirPath.isEmpty()) {
+            return false;
+        }
+        if (dirPath.endsWith(File.separator)) {
+            return filePath.startsWith(dirPath);
+        }
+        return filePath.equals(dirPath) || filePath.startsWith(dirPath + File.separator);
+    }
+
     private void fetchAllSongs() {
         setCacheState(MemCache.ConsistencyState.REFRESHING);
-
-        Collection<Song> songs = database.fetchAllSongs();
-        for (Song song : songs) {
-            addSong(song, true);
+        try {
+            Collection<Song> songs = database.fetchAllSongs();
+            for (Song song : songs) {
+                addSong(song, true, false);
+            }
+        } finally {
+            setCacheState(MemCache.ConsistencyState.OK);
         }
-
-        setCacheState(MemCache.ConsistencyState.OK);
     }
 }

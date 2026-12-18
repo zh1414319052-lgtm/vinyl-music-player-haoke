@@ -3,18 +3,19 @@ package com.poupa.vinylmusicplayer.ui.fragments.player;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
-import android.media.audiofx.AudioEffect;
+import android.net.Uri;
 import android.os.AsyncTask;
+import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.FrameLayout;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
@@ -30,9 +31,11 @@ import com.h6ah4i.android.widget.advrecyclerview.utils.WrapperAdapterUtils;
 import com.kabouzeid.appthemehelper.util.ToolbarContentTintHelper;
 import com.poupa.vinylmusicplayer.R;
 import com.poupa.vinylmusicplayer.adapter.song.PlayingQueueAdapter;
+import com.poupa.vinylmusicplayer.dialogs.AbRepeatDialog;
 import com.poupa.vinylmusicplayer.dialogs.AddToPlaylistDialog;
 import com.poupa.vinylmusicplayer.dialogs.CreatePlaylistDialog;
-import com.poupa.vinylmusicplayer.dialogs.LyricsDialog;
+import com.poupa.vinylmusicplayer.dialogs.PlaybackSpeedDialog;
+import com.poupa.vinylmusicplayer.dialogs.ReplayGainScanDialog;
 import com.poupa.vinylmusicplayer.dialogs.SleepTimerDialog;
 import com.poupa.vinylmusicplayer.dialogs.SongDetailDialog;
 import com.poupa.vinylmusicplayer.dialogs.SongShareDialog;
@@ -44,9 +47,11 @@ import com.poupa.vinylmusicplayer.ui.activities.base.AbsThemeActivity;
 import com.poupa.vinylmusicplayer.ui.activities.tageditor.AbsTagEditorActivity;
 import com.poupa.vinylmusicplayer.ui.activities.tageditor.SongTagEditorActivity;
 import com.poupa.vinylmusicplayer.ui.fragments.AbsMusicServiceFragment;
+import com.poupa.vinylmusicplayer.util.AudioQualityUtil;
 import com.poupa.vinylmusicplayer.util.ImageUtil;
 import com.poupa.vinylmusicplayer.util.MusicUtil;
 import com.poupa.vinylmusicplayer.util.NavigationUtil;
+import com.poupa.vinylmusicplayer.util.SafeToast;
 import com.sothree.slidinguppanel.SlidingUpPanelLayout;
 
 public abstract class AbsPlayerFragment
@@ -55,6 +60,28 @@ public abstract class AbsPlayerFragment
 {
     @Nullable
     private Callbacks callbacks;
+
+    private ActivityResultLauncher<String[]> lyricsFilePickerLauncher;
+    private AsyncTask<Void, Void, String> updateAudioQualityTask;
+
+    @Override
+    public void onCreate(@Nullable final Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        lyricsFilePickerLauncher = registerForActivityResult(
+                new ActivityResultContracts.OpenDocument(),
+                uri -> {
+                    final Context context = getContext();
+                    final Song song = MusicPlayerRemote.getCurrentSong();
+                    if (uri == null || context == null || song.equals(Song.EMPTY_SONG)) {
+                        return;
+                    }
+                    final boolean ok = MusicUtil.saveCustomLyrics(context.getApplicationContext(), song, uri);
+                    SafeToast.show(context, ok ? R.string.lyrics_imported : R.string.lyrics_import_failed);
+                    if (ok) {
+                        updateLyrics();
+                    }
+                });
+    }
 
     protected PlayingQueueAdapter playingQueueAdapter;
     private RecyclerView.Adapter wrappedAdapter;
@@ -130,6 +157,17 @@ public abstract class AbsPlayerFragment
         if (itemId == R.id.action_sleep_timer) {
             new SleepTimerDialog().show(getParentFragmentManager(), "SET_SLEEP_TIMER");
             return true;
+        } else if (itemId == R.id.action_playback_speed) {
+            PlaybackSpeedDialog.newInstance().show(getParentFragmentManager(), "PLAYBACK_SPEED");
+            return true;
+        } else if (itemId == R.id.action_ab_repeat) {
+            AbRepeatDialog.newInstance().show(getParentFragmentManager(), "AB_REPEAT");
+            return true;
+        } else if (itemId == R.id.action_scan_replaygain) {
+            if (!song.equals(Song.EMPTY_SONG)) {
+                ReplayGainScanDialog.newInstance(song.id).show(getParentFragmentManager(), "SCAN_REPLAYGAIN");
+            }
+            return true;
         } else if (itemId == R.id.action_toggle_favorite) {
             toggleFavorite(song);
             return true;
@@ -163,8 +201,8 @@ public abstract class AbsPlayerFragment
             NavigationUtil.goToArtist(requireActivity(), song.artistNames);
             return true;
         } else if (itemId == R.id.action_show_lyrics) {
-            if (lyrics != null) {
-                LyricsDialog.create(lyrics).show(getParentFragmentManager(), "LYRICS");
+            if (playerAlbumCoverFragment != null) {
+                playerAlbumCoverFragment.toggleFullScreenLyrics();
             }
             return true;
         }
@@ -211,19 +249,39 @@ public abstract class AbsPlayerFragment
         }
     }
 
-    private boolean hasEqualizer() {
-        final Intent effects = new Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL);
-        PackageManager pm = requireActivity().getPackageManager();
-        ResolveInfo ri = pm.resolveActivity(effects, 0);
-        return ri != null;
+    protected void setUpPlayerToolbar() {
+        // Equalizer is always available via built-in EqualizerActivity fallback.
     }
 
-    protected void setUpPlayerToolbar() {
-        // Hide equalizer if it is unavailable
-        if (!hasEqualizer()) {
-            MenuItem equalizerItem = toolbar.getMenu().findItem(R.id.action_equalizer);
-            equalizerItem.setVisible(false);
+    @Override
+    public void onRequestImportLyrics() {
+        if (lyricsFilePickerLauncher != null) {
+            try {
+                lyricsFilePickerLauncher.launch(new String[]{"*/*"});
+            } catch (Exception ignored) {
+                SafeToast.show(getContext(), R.string.lyrics_import_failed);
+            }
         }
+    }
+
+    protected void notifyCoverShown() {
+        if (playerAlbumCoverFragment != null) {
+            playerAlbumCoverFragment.onPlayerShown();
+        }
+    }
+
+    protected void notifyCoverHidden() {
+        if (playerAlbumCoverFragment != null) {
+            playerAlbumCoverFragment.onPlayerHidden();
+        }
+    }
+
+    protected boolean handleLyricsBackPress() {
+        if (playerAlbumCoverFragment != null && playerAlbumCoverFragment.isFullScreenLyricsVisible()) {
+            playerAlbumCoverFragment.hideFullScreenLyrics();
+            return true;
+        }
+        return false;
     }
 
     public void onShow(){
@@ -237,6 +295,14 @@ public abstract class AbsPlayerFragment
 
     @Override
     public void onDestroyView() {
+        if (updateAudioQualityTask != null) {
+            updateAudioQualityTask.cancel(true);
+            updateAudioQualityTask = null;
+        }
+        if (updateLyricsAsyncTask != null) {
+            updateLyricsAsyncTask.cancel(true);
+            updateLyricsAsyncTask = null;
+        }
         if (recyclerViewDragDropManager != null) {
             recyclerViewDragDropManager.release();
             recyclerViewDragDropManager = null;
@@ -325,7 +391,36 @@ public abstract class AbsPlayerFragment
         }.execute(MusicPlayerRemote.getCurrentSong());
     }
 
+    protected void updateAudioQualityBadge() {
+        if (updateAudioQualityTask != null) {
+            updateAudioQualityTask.cancel(true);
+        }
+        final Song song = MusicPlayerRemote.getCurrentSong();
+        if (song.equals(Song.EMPTY_SONG)) {
+            if (playerAlbumCoverFragment != null) {
+                playerAlbumCoverFragment.setAudioQualityBadge(null);
+            }
+            return;
+        }
+        final Context appCtx = getContext() != null ? getContext().getApplicationContext() : null;
+        if (appCtx == null) return;
+        updateAudioQualityTask = new AsyncTask<Void, Void, String>() {
+            @Override
+            protected String doInBackground(Void... params) {
+                return AudioQualityUtil.getBadgeText(appCtx, song);
+            }
+
+            @Override
+            protected void onPostExecute(String badge) {
+                if (playerAlbumCoverFragment != null && isAdded()) {
+                    playerAlbumCoverFragment.setAudioQualityBadge(badge);
+                }
+            }
+        }.execute();
+    }
+
     protected void updateLyrics() {
+        updateAudioQualityBadge();
         if (updateLyricsAsyncTask != null) {updateLyricsAsyncTask.cancel(false);}
 
         final Song song = MusicPlayerRemote.getCurrentSong();
@@ -336,8 +431,9 @@ public abstract class AbsPlayerFragment
             protected void onPreExecute() {
                 super.onPreExecute();
                 lyrics = null;
-                playerAlbumCoverFragment.setLyrics(null);
-                toolbar.getMenu().removeItem(R.id.action_show_lyrics);
+                if (playerAlbumCoverFragment != null) {
+                    playerAlbumCoverFragment.setLyrics(null);
+                }
             }
 
             @Override
@@ -357,28 +453,25 @@ public abstract class AbsPlayerFragment
             @Override
             protected void onPostExecute(Lyrics l) {
                 lyrics = l;
-                playerAlbumCoverFragment.setLyrics(lyrics);
-                if (lyrics == null) {
-                    if (toolbar != null) {
-                        toolbar.getMenu().removeItem(R.id.action_show_lyrics);
-                    }
-                } else {
-                    Activity activity = getActivity();
-                    if (toolbar != null && activity != null)
-                        if (toolbar.getMenu().findItem(R.id.action_show_lyrics) == null) {
-                            int color = ToolbarContentTintHelper.toolbarContentColor(activity, Color.TRANSPARENT);
-                            Drawable drawable = ImageUtil.getTintedVectorDrawable(activity, R.drawable.ic_comment_text_outline_white_24dp, color);
-                            toolbar.getMenu()
-                                    .add(Menu.NONE, R.id.action_show_lyrics, Menu.NONE, R.string.action_show_lyrics)
-                                    .setIcon(drawable)
-                                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
-                        }
+                if (playerAlbumCoverFragment != null) {
+                    playerAlbumCoverFragment.setLyrics(lyrics);
+                }
+                final Activity activity = getActivity();
+                if (toolbar != null && activity != null && toolbar.getMenu().findItem(R.id.action_show_lyrics) == null) {
+                    int color = ToolbarContentTintHelper.toolbarContentColor(activity, Color.TRANSPARENT);
+                    Drawable drawable = ImageUtil.getTintedVectorDrawable(activity, R.drawable.ic_comment_text_outline_white_24dp, color);
+                    toolbar.getMenu()
+                            .add(Menu.NONE, R.id.action_show_lyrics, Menu.NONE, R.string.action_show_lyrics)
+                            .setIcon(drawable)
+                            .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
                 }
             }
 
             @Override
             protected void onCancelled(Lyrics s) {
-                onPostExecute(null);
+                if (playerAlbumCoverFragment != null) {
+                    playerAlbumCoverFragment.setLyrics(null);
+                }
             }
         }.execute();
     }

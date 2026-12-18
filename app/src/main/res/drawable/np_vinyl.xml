@@ -1,0 +1,51 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="180dp"
+    android:height="320dp"
+    android:viewportWidth="180"
+    android:viewportHeight="320">
+    <!-- Background card -->
+    <path
+        android:fillColor="#FF1C1D22"
+        android:pathData="M0,0 L180,0 L180,320 L0,320 Z" />
+    <!-- Outer vinyl disc -->
+    <path
+        android:fillColor="#FF0E0E11"
+        android:pathData="M90,46 A72,72 0 1,0 90,190 A72,72 0 1,0 90,46 Z" />
+    <!-- Subtle groove rings -->
+    <path
+        android:strokeColor="#FF2A2B32"
+        android:strokeWidth="1.5"
+        android:pathData="M90,56 A62,62 0 1,0 90,180 A62,62 0 1,0 90,56 Z" />
+    <path
+        android:strokeColor="#FF2A2B32"
+        android:strokeWidth="1.2"
+        android:pathData="M90,68 A50,50 0 1,0 90,168 A50,50 0 1,0 90,68 Z" />
+    <!-- Center album art label -->
+    <path
+        android:fillColor="#FF5C6BC0"
+        android:pathData="M90,82 A36,36 0 1,0 90,154 A36,36 0 1,0 90,82 Z" />
+    <!-- Spindle hole -->
+    <path
+        android:fillColor="#FF1C1D22"
+        android:pathData="M90,113 A5,5 0 1,0 90,123 A5,5 0 1,0 90,113 Z" />
+    <!-- Tonearm silhouette -->
+    <path
+        android:fillColor="#FFB8BCC4"
+        android:pathData="M148,40 A8,8 0 1,0 148,56 A8,8 0 1,0 148,40 Z" />
+    <path
+        android:fillColor="#FFD7DBE2"
+        android:pathData="M146,48 L150,49 L136,112 L132,111 Z" />
+    <!-- Lower control bar preview -->
+    <path
+        android:fillColor="#FF262830"
+        android:pathData="M0,214 L180,214 L180,320 L0,320 Z" />
+    <path
+        android:fillColor="#FF5C6BC0"
+        android:pathData="M18,236 L112,236 L112,240 L18,240 Z" />
+    <path
+        android:fillColor="#FF555864"
+        android:pathData="M112,236 L162,236 L162,240 L112,240 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M90,256 A20,20 0 1,0 90,296 A20,20 0 1,0 90,256 Z" />
+</vector>

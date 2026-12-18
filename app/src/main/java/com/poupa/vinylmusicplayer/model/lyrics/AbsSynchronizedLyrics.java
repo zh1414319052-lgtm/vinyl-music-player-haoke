@@ -9,21 +9,45 @@ public abstract class AbsSynchronizedLyrics extends Lyrics {
     protected int offset = 0;
 
     public String getLine(int time) {
-        time += offset + AbsSynchronizedLyrics.TIME_OFFSET_MS;
+        return getLine(time, 0);
+    }
 
-        int lastLineTime = lines.keyAt(0);
+    public String getLine(int time, int extraOffsetMs) {
+        if (lines.size() == 0) {
+            return "";
+        }
+        final int idx = findLineIndex(time, extraOffsetMs);
+        return idx >= 0 ? lines.valueAt(idx) : "";
+    }
 
+    public int findLineIndex(int time, int extraOffsetMs) {
+        if (lines.size() == 0) {
+            return -1;
+        }
+        final int adjusted = time + offset + extraOffsetMs + AbsSynchronizedLyrics.TIME_OFFSET_MS;
+        int lastIdx = 0;
         for (int i = 0; i < lines.size(); i++) {
-            int lineTime = lines.keyAt(i);
-
-            if (time >= lineTime) {
-                lastLineTime = lineTime;
+            final int lineTime = lines.keyAt(i);
+            if (adjusted >= lineTime) {
+                lastIdx = i;
             } else {
                 break;
             }
         }
+        return lastIdx;
+    }
 
-        return lines.get(lastLineTime);
+    public int getLineCount() {
+        return lines.size();
+    }
+
+    public int getLineTime(int index) {
+        return lines.keyAt(index);
+    }
+
+    public String getLineText(int index) {
+        final String text = lines.valueAt(index);
+        return text != null ? text : "";
     }
 
     public boolean isSynchronized() {

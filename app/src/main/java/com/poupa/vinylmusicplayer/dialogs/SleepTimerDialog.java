@@ -44,6 +44,7 @@ public class SleepTimerDialog extends DialogFragment {
     SeekArc seekArc;
     private EditText timerDisplay;
     private CheckBox shouldFinishLastSong;
+    private CheckBox shouldFadeOut;
 
     int seekArcProgress;
     MaterialDialog materialDialog;
@@ -66,6 +67,7 @@ public class SleepTimerDialog extends DialogFragment {
         seekArc = binding.seekArc;
         timerDisplay = binding.timerDisplay;
         shouldFinishLastSong = binding.shouldFinishLastSong;
+        shouldFadeOut = binding.shouldFadeOutSleepTimer;
 
         timerUpdater = new TimerUpdater();
         materialDialog = new MaterialDialog.Builder(activity)
@@ -73,6 +75,8 @@ public class SleepTimerDialog extends DialogFragment {
                 .positiveText(R.string.action_set)
                 .onPositive((dialog, which) -> {
                     PreferenceUtil.getInstance().setSleepTimerFinishMusic(shouldFinishLastSong.isChecked());
+                    PreferenceUtil.getInstance().setSleepTimerFadeOut(shouldFadeOut.isChecked());
+                    MusicPlayerRemote.cancelSleepFade();
 
                     final int minutes = Math.max(0, Math.min(seekArcProgress, MAX_SLEEP_TIMER_MINUTES));
 
@@ -99,9 +103,12 @@ public class SleepTimerDialog extends DialogFragment {
                     }
 
                     MusicService musicService = MusicPlayerRemote.musicService;
-                    if (musicService != null && musicService.pendingQuit) {
-                        musicService.pendingQuit = false;
-                        SafeToast.show(activity, activity.getResources().getString(R.string.sleep_timer_canceled));
+                    if (musicService != null) {
+                        musicService.cancelSleepFade();
+                        if (musicService.pendingQuit) {
+                            musicService.pendingQuit = false;
+                            SafeToast.show(activity, activity.getResources().getString(R.string.sleep_timer_canceled));
+                        }
                     }
                 })
                 .showListener(dialog -> {
@@ -118,6 +125,15 @@ public class SleepTimerDialog extends DialogFragment {
 
         boolean finishMusic = PreferenceUtil.getInstance().getSleepTimerFinishMusic();
         shouldFinishLastSong.setChecked(finishMusic);
+        boolean fadeOut = PreferenceUtil.getInstance().getSleepTimerFadeOut();
+        shouldFadeOut.setChecked(fadeOut);
+        shouldFadeOut.setEnabled(!finishMusic);
+        shouldFinishLastSong.setOnCheckedChangeListener((buttonView, isChecked) -> shouldFadeOut.setEnabled(!isChecked));
+
+        binding.sleepPreset15.setOnClickListener(v -> applyPresetMinutes(15));
+        binding.sleepPreset30.setOnClickListener(v -> applyPresetMinutes(30));
+        binding.sleepPreset45.setOnClickListener(v -> applyPresetMinutes(45));
+        binding.sleepPreset60.setOnClickListener(v -> applyPresetMinutes(60));
 
         seekArc.setProgressColor(ThemeSingleton.get().positiveColor.getDefaultColor());
         seekArc.setThumbColor(ThemeSingleton.get().positiveColor.getDefaultColor());
@@ -218,10 +234,25 @@ public class SleepTimerDialog extends DialogFragment {
         return PendingIntentCompat.getService(act, 0, makeTimerIntent(act), flag);
     }
 
+    private void applyPresetMinutes(final int minutes) {
+        changingText.set(true);
+        try {
+            seekArcProgress = Math.max(0, Math.min(minutes, MAX_SLEEP_TIMER_MINUTES));
+            seekArc.setProgress(Math.min(seekArcProgress, MAX_SEEK_ARC_MINUTES));
+            updateTimeDisplayTime();
+            PreferenceUtil.getInstance().setLastSleepTimerValue(seekArcProgress);
+        } finally {
+            changingText.set(false);
+        }
+    }
+
     private Intent makeTimerIntent(@NonNull Context context) {
         Intent intent = new Intent(context, MusicService.class);
         if (shouldFinishLastSong.isChecked()) {
             return intent.setAction(MusicService.ACTION_PENDING_QUIT);
+        }
+        if (shouldFadeOut != null && shouldFadeOut.isChecked()) {
+            return intent.setAction(MusicService.ACTION_FADE_QUIT);
         }
         return intent.setAction(MusicService.ACTION_QUIT);
     }

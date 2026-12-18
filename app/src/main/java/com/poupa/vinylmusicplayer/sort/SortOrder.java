@@ -8,6 +8,8 @@ import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
 
+import com.poupa.vinylmusicplayer.util.PinyinUtil;
+
 import java.util.Comparator;
 import java.util.Date;
 import java.util.function.Function;
@@ -64,8 +66,7 @@ class Utils {
 
     @NonNull
     static String getSectionName(@NonNull final String name) {
-        if (TextUtils.isEmpty(name)) {return "";}
-        return String.valueOf(name.charAt(0)).toUpperCase();
+        return PinyinUtil.getSectionLetter(name);
     }
 
     static <T, U> T collectionSearch(@NonNull final Iterable<? extends T> collection, final U searchValue, @NonNull final Function<T, U> valueExtractor) {

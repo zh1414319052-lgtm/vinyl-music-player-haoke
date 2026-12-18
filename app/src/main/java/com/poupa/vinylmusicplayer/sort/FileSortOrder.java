@@ -8,6 +8,7 @@ import androidx.annotation.Nullable;
 
 import com.poupa.vinylmusicplayer.R;
 import com.poupa.vinylmusicplayer.util.ComparatorUtil;
+import com.poupa.vinylmusicplayer.util.PinyinUtil;
 
 import java.io.File;
 import java.util.Arrays;
@@ -24,7 +25,7 @@ public class FileSortOrder {
         } else if (!f1.isDirectory() && f2.isDirectory()) {
             return 1;
         } else {
-            return f1.getAbsolutePath().compareToIgnoreCase(f2.getAbsolutePath());
+            return PinyinUtil.compare(f1.getName(), f2.getName());
         }
     };
     private static final Comparator<File> BY_DATE_MODIFIED = Comparator.comparingLong(File::lastModified);

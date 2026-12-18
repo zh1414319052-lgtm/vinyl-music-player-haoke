@@ -161,6 +161,30 @@ public final class PreferenceUtil {
     public static final String OOPS_HANDLER_EXCEPTIONS = PrefKey.nonExportableKey("oops_handler_exceptions");
     private static final String QUEUE_SYNC_MEDIA_STORE_ENABLED = PrefKey.exportableKey("queue_sync_with_media_store");
 
+    // Haoke feature optimization preference keys
+    public static final String MIN_SONG_DURATION_SECONDS = PrefKey.exportableKey("min_song_duration_seconds");
+    public static final String WHITELIST_FOLDERS = PrefKey.nonExportableKey("whitelist_folders");
+    public static final String SLEEP_TIMER_FADE_OUT = PrefKey.exportableKey("sleep_timer_fade_out");
+    public static final String PLAYBACK_SPEED = PrefKey.exportableKey("playback_speed");
+    public static final String AUTO_PLAY_ON_HEADSET_CONNECT = PrefKey.exportableKey("auto_play_on_headset_connect");
+    public static final String USE_BUILTIN_EQUALIZER = PrefKey.exportableKey("use_builtin_equalizer");
+    public static final String EQ_ENABLED = PrefKey.exportableKey("eq_enabled");
+    public static final String EQ_PRESET = PrefKey.exportableKey("eq_preset");
+    public static final String EQ_BAND_LEVELS = PrefKey.exportableKey("eq_band_levels");
+    public static final String EQ_BASS_BOOST = PrefKey.exportableKey("eq_bass_boost");
+    public static final String AUDIO_BALANCE = PrefKey.exportableKey("audio_balance");
+    public static final String SHOW_AUDIO_QUALITY_BADGE = PrefKey.exportableKey("show_audio_quality_badge");
+    public static final String VINYL_SHOW_TONEARM = PrefKey.exportableKey("vinyl_show_tonearm");
+    public static final String LYRICS_FONT_SIZE_SP = PrefKey.exportableKey("lyrics_font_size_sp");
+    public static final String CROSSFADE_DURATION_SECONDS = PrefKey.exportableKey("crossfade_duration_seconds");
+    public static final String BOOKMARK_THRESHOLD_MINUTES = PrefKey.exportableKey("bookmark_threshold_minutes");
+    public static final String DYNAMIC_COLORS_ENABLED = PrefKey.exportableKey("dynamic_colors_enabled");
+    private static final String MANUAL_PRIMARY_COLOR = PrefKey.exportableKey("manual_primary_color");
+    private static final String MANUAL_ACCENT_COLOR = PrefKey.exportableKey("manual_accent_color");
+    public static final String SCAN_REPLAYGAIN = PrefKey.nonExportableKey("scan_replaygain");
+    public static final String EXPORT_FULL_BACKUP = PrefKey.nonExportableKey("export_full_backup");
+    public static final String IMPORT_FULL_BACKUP = PrefKey.nonExportableKey("import_full_backup");
+
     private static PreferenceUtil sInstance;
 
     private final SharedPreferences mPreferences;
@@ -933,5 +957,170 @@ public final class PreferenceUtil {
 
     public boolean isQueueSyncWithMediaStoreEnabled() {
         return mPreferences.getBoolean(QUEUE_SYNC_MEDIA_STORE_ENABLED, false);
+    }
+
+    // ---- Haoke feature optimization accessors ----
+
+    public int getMinSongDurationSeconds() {
+        try {
+            return Math.max(0, Integer.parseInt(mPreferences.getString(MIN_SONG_DURATION_SECONDS, "0")));
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
+    }
+
+    public long getMinSongDurationMs() {
+        return getMinSongDurationSeconds() * 1000L;
+    }
+
+    public boolean getSleepTimerFadeOut() {
+        return mPreferences.getBoolean(SLEEP_TIMER_FADE_OUT, true);
+    }
+
+    public void setSleepTimerFadeOut(final boolean value) {
+        mPreferences.edit().putBoolean(SLEEP_TIMER_FADE_OUT, value).apply();
+    }
+
+    public float getPlaybackSpeed() {
+        final float speed = mPreferences.getFloat(PLAYBACK_SPEED, 1.0f);
+        return Math.max(0.5f, Math.min(2.0f, Float.isNaN(speed) ? 1.0f : speed));
+    }
+
+    public void setPlaybackSpeed(final float speed) {
+        final float clamped = Math.max(0.5f, Math.min(2.0f, Float.isNaN(speed) ? 1.0f : speed));
+        mPreferences.edit().putFloat(PLAYBACK_SPEED, clamped).apply();
+    }
+
+    public boolean autoPlayOnHeadsetConnect() {
+        return mPreferences.getBoolean(AUTO_PLAY_ON_HEADSET_CONNECT, false);
+    }
+
+    public void setAutoPlayOnHeadsetConnect(final boolean value) {
+        mPreferences.edit().putBoolean(AUTO_PLAY_ON_HEADSET_CONNECT, value).apply();
+    }
+
+    public boolean useBuiltinEqualizer() {
+        return mPreferences.getBoolean(USE_BUILTIN_EQUALIZER, false);
+    }
+
+    public void setUseBuiltinEqualizer(final boolean value) {
+        mPreferences.edit().putBoolean(USE_BUILTIN_EQUALIZER, value).apply();
+    }
+
+    public boolean isEqEnabled() {
+        return mPreferences.getBoolean(EQ_ENABLED, false);
+    }
+
+    public void setEqEnabled(final boolean enabled) {
+        mPreferences.edit().putBoolean(EQ_ENABLED, enabled).apply();
+    }
+
+    public int getEqPreset() {
+        return mPreferences.getInt(EQ_PRESET, -1);
+    }
+
+    public void setEqPreset(final int preset) {
+        mPreferences.edit().putInt(EQ_PRESET, preset).apply();
+    }
+
+    @NonNull
+    public String getEqBandLevels() {
+        final String s = mPreferences.getString(EQ_BAND_LEVELS, "");
+        return s != null ? s : "";
+    }
+
+    public void setEqBandLevels(@NonNull final String csv) {
+        mPreferences.edit().putString(EQ_BAND_LEVELS, csv).apply();
+    }
+
+    public int getEqBassBoost() {
+        return Math.max(0, Math.min(1000, mPreferences.getInt(EQ_BASS_BOOST, 0)));
+    }
+
+    public void setEqBassBoost(final int strength) {
+        mPreferences.edit().putInt(EQ_BASS_BOOST, Math.max(0, Math.min(1000, strength))).apply();
+    }
+
+    public float getAudioBalance() {
+        final float b = mPreferences.getFloat(AUDIO_BALANCE, 0.0f);
+        return Math.max(-1.0f, Math.min(1.0f, Float.isNaN(b) ? 0.0f : b));
+    }
+
+    public void setAudioBalance(final float balance) {
+        final float clamped = Math.max(-1.0f, Math.min(1.0f, Float.isNaN(balance) ? 0.0f : balance));
+        mPreferences.edit().putFloat(AUDIO_BALANCE, clamped).apply();
+    }
+
+    public boolean showAudioQualityBadge() {
+        return mPreferences.getBoolean(SHOW_AUDIO_QUALITY_BADGE, true);
+    }
+
+    public boolean showVinylTonearm() {
+        return mPreferences.getBoolean(VINYL_SHOW_TONEARM, true);
+    }
+
+    public int getLyricsFontSizeSp() {
+        return Math.max(14, Math.min(24, mPreferences.getInt(LYRICS_FONT_SIZE_SP, 18)));
+    }
+
+    public void setLyricsFontSizeSp(final int sp) {
+        mPreferences.edit().putInt(LYRICS_FONT_SIZE_SP, Math.max(14, Math.min(24, sp))).apply();
+    }
+
+    public int getCrossfadeDurationSeconds() {
+        try {
+            return Math.max(0, Math.min(10, Integer.parseInt(mPreferences.getString(CROSSFADE_DURATION_SECONDS, "0"))));
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
+    }
+
+    public void setCrossfadeDurationSeconds(final int seconds) {
+        final int clamped = Math.max(0, Math.min(10, seconds));
+        mPreferences.edit().putString(CROSSFADE_DURATION_SECONDS, String.valueOf(clamped)).apply();
+    }
+
+    public int getCrossfadeDurationMs() {
+        return getCrossfadeDurationSeconds() * 1000;
+    }
+
+    public int getBookmarkThresholdMinutes() {
+        try {
+            return Math.max(0, Integer.parseInt(mPreferences.getString(BOOKMARK_THRESHOLD_MINUTES, "15")));
+        } catch (NumberFormatException ignored) {
+            return 15;
+        }
+    }
+
+    public long getBookmarkThresholdMs() {
+        return getBookmarkThresholdMinutes() * 60_000L;
+    }
+
+    public boolean isDynamicColorsEnabled() {
+        return mPreferences.getBoolean(DYNAMIC_COLORS_ENABLED, false);
+    }
+
+    public void setDynamicColorsEnabled(final boolean enabled) {
+        mPreferences.edit().putBoolean(DYNAMIC_COLORS_ENABLED, enabled).apply();
+    }
+
+    public void setManualColors(final int primary, final int accent) {
+        mPreferences.edit()
+                .putInt(MANUAL_PRIMARY_COLOR, primary)
+                .putInt(MANUAL_ACCENT_COLOR, accent)
+                .apply();
+    }
+
+    public int getManualPrimaryColor() {
+        return mPreferences.getInt(MANUAL_PRIMARY_COLOR, getPrimaryColor());
+    }
+
+    public int getManualAccentColor() {
+        return mPreferences.getInt(MANUAL_ACCENT_COLOR, getAccentColor());
+    }
+
+    @NonNull
+    public SharedPreferences getRawPreferences() {
+        return mPreferences;
     }
 }

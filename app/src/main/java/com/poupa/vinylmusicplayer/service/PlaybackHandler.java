@@ -57,6 +57,14 @@ final class PlaybackHandler extends Handler {
                 service.getPlayback().setDuckingFactor(currentDuckVolume);
                 break;
 
+            case MusicService.SLEEP_FADE_TICK:
+                service.onSleepFadeTick();
+                break;
+
+            case MusicService.PLAYBACK_MONITOR_TICK:
+                service.onPlaybackMonitorTick();
+                break;
+
             case MusicService.TRACK_WENT_TO_NEXT:
                 service.setPositionToNextPosition();
                 service.prepareNextImpl();

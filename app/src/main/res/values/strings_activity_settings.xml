@@ -46,4 +46,62 @@
         <item>album</item>
     </string-array>
 
+
+    <string-array name="pref_min_song_duration_titles">
+        <item>@string/duration_filter_off</item>
+        <item>@string/duration_filter_15s</item>
+        <item>@string/duration_filter_30s</item>
+        <item>@string/duration_filter_60s</item>
+        <item>@string/duration_filter_120s</item>
+    </string-array>
+
+    <string-array name="pref_min_song_duration_values">
+        <item>0</item>
+        <item>15</item>
+        <item>30</item>
+        <item>60</item>
+        <item>120</item>
+    </string-array>
+
+    <string-array name="pref_crossfade_duration_titles">
+        <item>@string/crossfade_off</item>
+        <item>@string/crossfade_1s</item>
+        <item>@string/crossfade_2s</item>
+        <item>@string/crossfade_3s</item>
+        <item>@string/crossfade_4s</item>
+        <item>@string/crossfade_5s</item>
+        <item>@string/crossfade_6s</item>
+        <item>@string/crossfade_7s</item>
+        <item>@string/crossfade_8s</item>
+        <item>@string/crossfade_9s</item>
+        <item>@string/crossfade_10s</item>
+    </string-array>
+
+    <string-array name="pref_crossfade_duration_values">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+        <item>10</item>
+    </string-array>
+
+    <string-array name="pref_bookmark_threshold_titles">
+        <item>@string/bookmark_off</item>
+        <item>@string/bookmark_15m</item>
+        <item>@string/bookmark_30m</item>
+        <item>@string/bookmark_60m</item>
+    </string-array>
+
+    <string-array name="pref_bookmark_threshold_values">
+        <item>0</item>
+        <item>15</item>
+        <item>30</item>
+        <item>60</item>
+    </string-array>
 </resources>

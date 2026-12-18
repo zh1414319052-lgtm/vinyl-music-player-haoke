@@ -32,12 +32,16 @@ import com.poupa.vinylmusicplayer.model.Playlist;
 import com.poupa.vinylmusicplayer.model.Song;
 import com.poupa.vinylmusicplayer.model.lyrics.AbsSynchronizedLyrics;
 import com.poupa.vinylmusicplayer.provider.StaticPlaylist;
+import com.poupa.vinylmusicplayer.provider.VinylExtrasStore;
 import com.poupa.vinylmusicplayer.service.MusicService;
 
 import org.jaudiotagger.tag.FieldKey;
 import org.jaudiotagger.tag.images.Artwork;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -368,46 +372,115 @@ public class MusicUtil {
         return -1;
     }
 
+    public static boolean saveCustomLyrics(@NonNull final Context context, @NonNull final Song song, @NonNull final Uri uri) {
+        if (song.equals(Song.EMPTY_SONG) || TextUtils.isEmpty(song.data)) {
+            return false;
+        }
+        try (InputStream is = context.getContentResolver().openInputStream(uri)) {
+            if (is == null) {
+                return false;
+            }
+            final byte[] raw = FileUtil.readBytes(is);
+            final String decoded = FileUtil.readTextAutoCharset(raw);
+            if (decoded.trim().isEmpty()) {
+                return false;
+            }
+            final File dir = new File(context.getFilesDir(), "lyrics");
+            if (!dir.exists() && !dir.mkdirs()) {
+                return false;
+            }
+            final String fileName = "song_" + song.id + "_" + Math.abs(song.data.hashCode()) + ".lrc";
+            final File out = new File(dir, fileName);
+            try (FileOutputStream fos = new FileOutputStream(out)) {
+                fos.write(decoded.getBytes(StandardCharsets.UTF_8));
+            }
+            VinylExtrasStore.getInstance(context).setCustomLyricsFile(song.data, fileName);
+            return true;
+        } catch (Exception e) {
+            OopsHandler.collectStackTrace(e);
+            return false;
+        }
+    }
+
     @Nullable
     public static String getLyrics(@NonNull final Context context, @NonNull final Song song) {
         if (song.id == Song.EMPTY_SONG.id) {return null;}
 
+        // 0. Prefer user-imported custom LRC file if present
+        if (!TextUtils.isEmpty(song.data)) {
+            final VinylExtrasStore.LyricsMeta meta = VinylExtrasStore.getInstance(context).getLyricsMeta(song.data);
+            if (meta != null && !TextUtils.isEmpty(meta.customLrcFile)) {
+                final File customFile = new File(new File(context.getFilesDir(), "lyrics"), meta.customLrcFile);
+                if (customFile.isFile()) {
+                    try {
+                        final String customText = FileUtil.readTextAutoCharset(customFile);
+                        if (!customText.trim().isEmpty()) {
+                            return customText;
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+        }
+
+        // 1. Embedded lyrics
         String lyrics = null;
         try (AutoCloseAudioFile audio = SAFUtil.loadReadOnlyAudioFile(context, song)) {
-            lyrics = audio.get().getTagOrCreateDefault().getFirst(FieldKey.LYRICS);
-        } catch (@NonNull Exception | NoSuchMethodError | VerifyError e) {
+            if (audio != null) {
+                lyrics = audio.get().getTagOrCreateDefault().getFirst(FieldKey.LYRICS);
+            }
+        } catch (@NonNull Exception | LinkageError e) {
             OopsHandler.collectStackTrace(e);
         }
 
+        // 2. External .lrc/.txt with exact basename priority and auto GB18030/UTF-8 detection
         if (lyrics == null || lyrics.trim().isEmpty() || !AbsSynchronizedLyrics.isSynchronized(lyrics)) {
             try {
-                File file = new File(song.data);
-                File dir = file.getAbsoluteFile().getParentFile();
+                final File file = new File(song.data);
+                final File dir = file.getAbsoluteFile().getParentFile();
 
                 if (dir != null && dir.exists() && dir.isDirectory()) {
-                    String format = ".*%s.*\\.(lrc|txt)";
-                    String filename = Pattern.quote(FileUtil.stripExtension(file.getName()));
-                    String songTitle = Pattern.quote(song.title);
-
-                    final ArrayList<Pattern> patterns = new ArrayList<>();
-                    patterns.add(Pattern.compile(String.format(format, filename), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE));
-                    patterns.add(Pattern.compile(String.format(format, songTitle), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE));
-
-                    File[] files = dir.listFiles(f -> {
-                        for (Pattern pattern : patterns) {
-                            if (pattern.matcher(f.getName()).matches()) return true;
-                        }
-                        return false;
+                    final String baseName = FileUtil.stripExtension(file.getName());
+                    final File[] allLrc = dir.listFiles(f -> {
+                        if (!f.isFile()) return false;
+                        final String lower = f.getName().toLowerCase(Locale.ROOT);
+                        return lower.endsWith(".lrc") || lower.endsWith(".txt");
                     });
+                    if (allLrc != null && allLrc.length > 0) {
+                        final List<File> exactMatches = new ArrayList<>();
+                        final List<File> titleMatches = new ArrayList<>();
+                        final List<File> containsMatches = new ArrayList<>();
+                        final String lowerBase = baseName != null ? baseName.toLowerCase(Locale.ROOT) : "";
+                        final String lowerTitle = song.title != null ? song.title.trim().toLowerCase(Locale.ROOT) : "";
 
-                    if (files != null && files.length > 0) {
-                        for (File f : files) {
-                            String newLyrics = FileUtil.read(f);
+                        for (final File f : allLrc) {
+                            final String fnNoExt = FileUtil.stripExtension(f.getName()).toLowerCase(Locale.ROOT);
+                            final boolean isLrc = f.getName().toLowerCase(Locale.ROOT).endsWith(".lrc");
+                            if (!lowerBase.isEmpty() && fnNoExt.equals(lowerBase)) {
+                                if (isLrc) exactMatches.add(0, f);
+                                else exactMatches.add(f);
+                            } else if (lowerTitle.length() >= 2 && fnNoExt.equals(lowerTitle)) {
+                                if (isLrc) titleMatches.add(0, f);
+                                else titleMatches.add(f);
+                            } else if (isLrc && lowerBase.length() >= 2 && fnNoExt.contains(lowerBase)) {
+                                containsMatches.add(f);
+                            }
+                        }
+
+                        final List<File> ordered = new ArrayList<>(exactMatches.size() + titleMatches.size() + containsMatches.size());
+                        ordered.addAll(exactMatches);
+                        ordered.addAll(titleMatches);
+                        ordered.addAll(containsMatches);
+
+                        for (final File f : ordered) {
+                            final String newLyrics = FileUtil.readTextAutoCharset(f);
                             if (!newLyrics.trim().isEmpty()) {
                                 if (AbsSynchronizedLyrics.isSynchronized(newLyrics)) {
                                     return newLyrics;
                                 }
-                                lyrics = newLyrics;
+                                if (lyrics == null || lyrics.trim().isEmpty()) {
+                                    lyrics = newLyrics;
+                                }
                             }
                         }
                     }

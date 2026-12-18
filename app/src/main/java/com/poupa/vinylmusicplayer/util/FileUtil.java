@@ -16,6 +16,11 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -146,11 +151,53 @@ public final class FileUtil {
         return sb.toString();
     }
 
-    public static String read(File file) throws Exception {
-        FileInputStream fin = new FileInputStream(file);
-        String ret = readFromStream(fin);
-        fin.close();
-        return ret;
+    public static String read(@NonNull final File file) throws IOException {
+        return readTextAutoCharset(file);
+    }
+
+    @NonNull
+    public static String readTextAutoCharset(@NonNull final File file) throws IOException {
+        try (FileInputStream fin = new FileInputStream(file)) {
+            final byte[] bytes = readBytes(fin);
+            return readTextAutoCharset(bytes);
+        }
+    }
+
+    @NonNull
+    public static String readTextAutoCharset(@NonNull final byte[] bytes) {
+        if (bytes.length == 0) {
+            return "";
+        }
+        // Check BOM markers
+        if (bytes.length >= 3 && (bytes[0] & 0xFF) == 0xEF && (bytes[1] & 0xFF) == 0xBB && (bytes[2] & 0xFF) == 0xBF) {
+            return new String(bytes, 3, bytes.length - 3, StandardCharsets.UTF_8);
+        }
+        if (bytes.length >= 2 && (bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xFE) {
+            return new String(bytes, 2, bytes.length - 2, StandardCharsets.UTF_16LE);
+        }
+        if (bytes.length >= 2 && (bytes[0] & 0xFF) == 0xFE && (bytes[1] & 0xFF) == 0xFF) {
+            return new String(bytes, 2, bytes.length - 2, StandardCharsets.UTF_16BE);
+        }
+        // Try strict UTF-8 first
+        try {
+            return StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(bytes))
+                    .toString();
+        } catch (CharacterCodingException ignored) {
+        }
+        // Fallback to GB18030 (superset of GBK and GB2312)
+        try {
+            final Charset gb18030 = Charset.forName("GB18030");
+            return gb18030.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPLACE)
+                    .onUnmappableCharacter(CodingErrorAction.REPLACE)
+                    .decode(ByteBuffer.wrap(bytes))
+                    .toString();
+        } catch (Exception ignored) {
+        }
+        return new String(bytes, StandardCharsets.UTF_8);
     }
 
     public static String safeGetCanonicalPath(File file) {

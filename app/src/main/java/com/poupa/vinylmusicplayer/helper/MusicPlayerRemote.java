@@ -558,4 +558,50 @@ public class MusicPlayerRemote {
     private static String getSongIdFromMediaProvider(Uri uri) {
         return DocumentsContract.getDocumentId(uri).split(":")[1];
     }
+
+    // ---- Haoke feature optimization remotes ----
+
+    public static boolean setPlaybackSpeed(final float speed) {
+        return musicService != null && musicService.setPlaybackSpeed(speed);
+    }
+
+    public static float getPlaybackSpeed() {
+        return musicService != null ? musicService.getPlaybackSpeed() : PreferenceUtil.getInstance().getPlaybackSpeed();
+    }
+
+    public static void refreshReplayGain() {
+        if (musicService != null) {
+            musicService.refreshReplayGain();
+        }
+    }
+
+    public static void setAbRepeatA(final int positionMs) {
+        if (musicService != null) {
+            musicService.setAbRepeatA(positionMs);
+        }
+    }
+
+    public static boolean setAbRepeatB(final int positionMs) {
+        return musicService != null && musicService.setAbRepeatB(positionMs);
+    }
+
+    public static void clearAbRepeat() {
+        if (musicService != null) {
+            musicService.clearAbRepeat();
+        }
+    }
+
+    public static int getAbRepeatA() {
+        return musicService != null ? musicService.getAbRepeatA() : -1;
+    }
+
+    public static int getAbRepeatB() {
+        return musicService != null ? musicService.getAbRepeatB() : -1;
+    }
+
+    public static void cancelSleepFade() {
+        if (musicService != null) {
+            musicService.cancelSleepFade();
+        }
+    }
 }
