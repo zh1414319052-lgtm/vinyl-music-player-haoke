@@ -75,6 +75,7 @@
             android:id="@+id/player_panel"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:background="@color/vinyl_studio_surface_card"
             android:orientation="vertical">
 
             <fragment
@@ -103,10 +104,12 @@
                     android:orientation="vertical">
 
                     <View
-                        android:layout_width="match_parent"
+                        android:layout_width="40dp"
                         android:layout_height="4dp"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="8dp"
                         android:layout_marginBottom="4dp"
-                        android:background="@drawable/shadow_down" />
+                        android:background="@drawable/bg_vinyl_drag_handle" />
 
                     <include
                         android:id="@+id/current_song"

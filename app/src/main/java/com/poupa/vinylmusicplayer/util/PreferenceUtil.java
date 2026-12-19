@@ -255,7 +255,7 @@ public final class PreferenceUtil {
 
     @StyleRes
     public int getGeneralTheme() {
-        return getThemeResFromPrefValue(mPreferences.getString(GENERAL_THEME, GENERAL_THEME_LIGHT));
+        return getThemeResFromPrefValue(mPreferences.getString(GENERAL_THEME, GENERAL_THEME_DARK));
     }
 
     @StyleRes
@@ -308,11 +308,11 @@ public final class PreferenceUtil {
     }
 
     public NowPlayingScreen getNowPlayingScreen() {
-        final int id = mPreferences.getInt(NOW_PLAYING_SCREEN_ID, 0);
+        final int id = mPreferences.getInt(NOW_PLAYING_SCREEN_ID, NowPlayingScreen.VINYL.id);
         for (final NowPlayingScreen nowPlayingScreen : NowPlayingScreen.values()) {
             if (nowPlayingScreen.id == id) {return nowPlayingScreen;}
         }
-        return NowPlayingScreen.CARD;
+        return NowPlayingScreen.VINYL;
     }
 
     public void setNowPlayingScreen(NowPlayingScreen nowPlayingScreen) {
@@ -794,8 +794,7 @@ public final class PreferenceUtil {
     }
 
     public int getPrimaryColor() {
-        //return mPreferences.getInt(PRIMARY_COLOR, 4149685);
-        return mPreferences.getInt(PRIMARY_COLOR, -12627531);
+        return mPreferences.getInt(PRIMARY_COLOR, 0xFF101012);
     }
 
     public void setAccentColor(final int selectedColor) {
@@ -805,8 +804,7 @@ public final class PreferenceUtil {
     }
 
     public int getAccentColor() {
-        //return mPreferences.getInt(ACCENT_COLOR, 16056407);
-        return mPreferences.getInt(ACCENT_COLOR, -720809);
+        return mPreferences.getInt(ACCENT_COLOR, 0xFFE0A458);
     }
 
     public ArrayList<CategoryInfo> getLibraryCategoryInfos() {
@@ -838,7 +836,7 @@ public final class PreferenceUtil {
 
     @NonNull
     public String getThemeStyle() {
-        return mPreferences.getString(THEME_STYLE, CLASSIC_THEME);
+        return mPreferences.getString(THEME_STYLE, ROUNDED_THEME);
     }
 
     @NonNull

@@ -21,6 +21,7 @@ import androidx.annotation.NonNull;
 import com.afollestad.materialdialogs.MaterialDialog;
 import com.google.android.material.resources.TextAppearance;
 import com.kabouzeid.appthemehelper.ThemeStore;
+import com.poupa.vinylmusicplayer.BuildConfig;
 import com.poupa.vinylmusicplayer.R;
 import com.poupa.vinylmusicplayer.databinding.ActivityAboutBinding;
 import com.poupa.vinylmusicplayer.dialogs.ChangelogDialog;
@@ -28,6 +29,10 @@ import com.poupa.vinylmusicplayer.dialogs.MarkdownViewDialog;
 import com.poupa.vinylmusicplayer.ui.activities.base.AbsBaseActivity;
 import com.poupa.vinylmusicplayer.ui.activities.bugreport.BugReportActivity;
 import com.poupa.vinylmusicplayer.ui.activities.intro.AppIntroActivity;
+import com.poupa.vinylmusicplayer.updates.HaokeUpdateModels.Release;
+import com.poupa.vinylmusicplayer.updates.HaokeUpdateModels.ResultKind;
+import com.poupa.vinylmusicplayer.updates.HaokeUpdateRuntime;
+import com.poupa.vinylmusicplayer.updates.UpdateAvailableDialog;
 import com.poupa.vinylmusicplayer.util.SafeToast;
 
 import java.io.BufferedReader;
@@ -51,6 +56,7 @@ public class AboutActivity extends AbsBaseActivity implements View.OnClickListen
     private static final String RATE_ON_GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=com.poupa.vinylmusicplayer";
 
     private ActivityAboutBinding layoutBinding;
+    private HaokeUpdateRuntime updateRuntime;
 
     @Override
     protected void onCreate(final Bundle savedInstanceState) {
@@ -78,6 +84,46 @@ public class AboutActivity extends AbsBaseActivity implements View.OnClickListen
         setTaskDescriptionColorAuto();
 
         setUpViews();
+
+        updateRuntime = new HaokeUpdateRuntime(this, new HaokeUpdateRuntime.UiCallbacks() {
+            @Override
+            public boolean canPresentOfferNow() {
+                return !isFinishing() && !isDestroyed();
+            }
+
+            @Override
+            public void showUpdateOffer(final Release release, final HaokeUpdateRuntime runtime) {
+                if (!isFinishing() && !isDestroyed()) {
+                    UpdateAvailableDialog.show(AboutActivity.this, release, runtime);
+                }
+            }
+
+            @Override
+            public void showManualStatus(final ResultKind kind, final String errorCode) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if (kind == ResultKind.CURRENT) {
+                    SafeToast.show(AboutActivity.this, R.string.haoke_update_up_to_date);
+                } else if (kind == ResultKind.NONE) {
+                    SafeToast.show(AboutActivity.this, R.string.haoke_update_none);
+                } else if (kind == ResultKind.WITHDRAWN) {
+                    SafeToast.show(AboutActivity.this, R.string.haoke_update_withdrawn);
+                } else if (kind == ResultKind.INCOMPATIBLE) {
+                    SafeToast.show(AboutActivity.this, R.string.haoke_update_incompatible);
+                } else if (kind == ResultKind.ERROR && "CHANNEL_NOT_READY".equals(errorCode)) {
+                    SafeToast.show(AboutActivity.this, R.string.haoke_update_channel_not_ready);
+                } else {
+                    final String code = (errorCode != null && !errorCode.isEmpty()) ? errorCode : "UNKNOWN";
+                    SafeToast.show(AboutActivity.this, getString(R.string.haoke_update_failed, code));
+                }
+            }
+
+            @Override
+            public void openExternalUrl(final String url) {
+                openHttpsUrl(url);
+            }
+        });
     }
 
     private void setUpViews() {
@@ -198,6 +244,8 @@ public class AboutActivity extends AbsBaseActivity implements View.OnClickListen
         layoutBinding.content.cardAboutApp.intro.setOnClickListener(this);
         layoutBinding.content.cardAboutApp.licenses.setOnClickListener(this);
         layoutBinding.content.cardAboutApp.forkOnGithub.setOnClickListener(this);
+        layoutBinding.content.cardAboutApp.haokeCheckUpdates.setOnClickListener(this);
+        layoutBinding.content.cardAboutApp.haokeModifiedSource.setOnClickListener(this);
         layoutBinding.content.cardAboutApp.haokeTools.setOnClickListener(this);
         layoutBinding.content.cardSupportDevelopment.reportBugs.setOnClickListener(this);
         layoutBinding.content.cardSupportDevelopment.rateOnGooglePlay.setOnClickListener(this);
@@ -225,6 +273,10 @@ public class AboutActivity extends AbsBaseActivity implements View.OnClickListen
 
     @Override
     protected void onDestroy() {
+        if (updateRuntime != null) {
+            updateRuntime.dispose();
+            updateRuntime = null;
+        }
         if (layoutBinding != null) {
             final WebView webView = layoutBinding.content.cardContributors.viewContributors;
             webView.stopLoading();
@@ -246,6 +298,13 @@ public class AboutActivity extends AbsBaseActivity implements View.OnClickListen
             startActivity(new Intent(this, AppIntroActivity.class));
         } else if (v == layoutBinding.content.cardAboutApp.forkOnGithub) {
             openUrl(GITHUB);
+        } else if (v == layoutBinding.content.cardAboutApp.haokeCheckUpdates) {
+            if (updateRuntime != null) {
+                SafeToast.show(this, R.string.haoke_update_checking);
+                updateRuntime.checkManual();
+            }
+        } else if (v == layoutBinding.content.cardAboutApp.haokeModifiedSource) {
+            openHttpsUrl(BuildConfig.HAOKE_SOURCE_URL);
         } else if (v == layoutBinding.content.cardAboutApp.haokeTools) {
             openUrl(HAOKE_TOOLS);
         } else if (v == layoutBinding.content.cardSupportDevelopment.reportBugs) {
@@ -253,6 +312,19 @@ public class AboutActivity extends AbsBaseActivity implements View.OnClickListen
         } else if (v == layoutBinding.content.cardSupportDevelopment.rateOnGooglePlay) {
             openUrl(RATE_ON_GOOGLE_PLAY);
         }
+    }
+
+    private void openHttpsUrl(final String url) {
+        if (url == null) {
+            SafeToast.show(this, R.string.cannot_open_link);
+            return;
+        }
+        final Uri uri = Uri.parse(url);
+        if (!"https".equalsIgnoreCase(uri.getScheme())) {
+            SafeToast.show(this, R.string.cannot_open_link);
+            return;
+        }
+        openUrl(url);
     }
 
     private void openUrl(final String url) {

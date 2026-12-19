@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="what_do_you_want_to_share">What do you want to share?</string>
     <string name="currently_listening_to_x_by_x">Currently listening to %1$s by %2$s.</string>
     <string name="the_audio_file">The audio file</string>
@@ -182,8 +182,8 @@
     <string name="x_selected">%1$d selected</string>
     <string name="primary_color">Primary color</string>
     <string name="accent_color">Accent color</string>
-    <string name="primary_color_desc">The primary theme color, defaults to indigo</string>
-    <string name="accent_color_desc">The accent theme color, defaults to pink</string>
+    <string name="primary_color_desc">The primary theme color, defaults to charcoal black</string>
+    <string name="accent_color_desc">The accent theme color, defaults to warm amber</string>
     <string name="update_image">Update image</string>
     <string name="playlist_empty_text">Empty playlist</string>
     <string name="no_playlists">No playlists</string>
@@ -551,4 +551,28 @@
     <string name="crossfade_8s">8 s</string>
     <string name="crossfade_9s">9 s</string>
     <string name="crossfade_10s">10 s</string>
+    <!-- Style A UI & Haoke Formal Updates -->
+    <string name="action_shuffle_all_short">Shuffle all</string>
+    <string name="songs_count_and_sort">%1$d songs · %2$s</string>
+    <string name="haoke_check_updates">Check for Haoke updates</string>
+    <string name="haoke_check_updates_summary">Verify signed updates from haoke.org</string>
+    <string name="haoke_modified_source">Haoke Modified Source</string>
+    <string name="haoke_modified_source_summary">GPL-3.0 corresponding source on GitHub</string>
+    <string name="haoke_update_available_title">Haoke update %1$s available</string>
+    <string name="haoke_update_ignore">Ignore</string>
+    <string name="haoke_update_later">Later</string>
+    <string name="haoke_update_view">Open download page</string>
+    <string name="haoke_update_version_page">Version details</string>
+    <string name="haoke_update_checking">Checking for updates…</string>
+    <string name="haoke_update_channel_not_ready">Update channel is not enabled yet</string>
+    <string name="haoke_update_up_to_date">You are on the latest Haoke release</string>
+    <string name="haoke_update_none">No published Haoke update yet</string>
+    <string name="haoke_update_withdrawn">This release notice has been withdrawn</string>
+    <string name="haoke_update_incompatible">No compatible update for this device</string>
+    <string name="haoke_update_failed">Failed to check updates (%1$s)</string>
+    <string name="haoke_update_default_notes">A new verified Haoke release is ready. Open the version page to review details and download.</string>
+    <string name="mi_label_button_cta" tools:ignore="PrivateResource">Get started</string>
+    <string name="mi_content_description_back" tools:ignore="PrivateResource">Back</string>
+    <string name="mi_content_description_next" tools:ignore="PrivateResource">Next</string>
+    <string name="mi_content_description_skip" tools:ignore="PrivateResource">Skip</string>
 </resources>

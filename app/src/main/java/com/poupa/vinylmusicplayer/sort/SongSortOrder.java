@@ -157,6 +157,11 @@ public class SongSortOrder {
         return Utils.collectionSearch(SUPPORTED_ORDERS, id, x -> x.menuResourceId);
     }
 
+    @NonNull
+    public static List<SortOrder<Song>> getSupportedOrders() {
+        return java.util.Collections.unmodifiableList(SUPPORTED_ORDERS);
+    }
+
     public static void buildMenu(@NonNull SubMenu sortOrderMenu, String currentPreferenceValue) {
         Utils.buildMenu(SUPPORTED_ORDERS, sortOrderMenu, currentPreferenceValue);
     }

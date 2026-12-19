@@ -43,8 +43,11 @@ android {
         vectorDrawables.useSupportLibrary = true
 
         applicationId 'com.poupa.vinylmusicplayer.haoke'
-        versionCode 204
-        versionName '1.11.0-haoke.2'
+        versionCode 205
+        versionName '1.11.0-haoke.3'
+
+        buildConfigField 'String', 'HAOKE_SOFTWARE_ID', '"5f0894cc148d8b69"'
+        buildConfigField 'String', 'HAOKE_SOURCE_URL', '"https://github.com/zh1414319052-lgtm/vinyl-music-player-haoke"'
 
         multiDexEnabled true
 
@@ -65,10 +68,12 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            buildConfigField 'String', 'HAOKE_UPDATE_CHANNEL', '"stable"'
         }
         debug {
             applicationIdSuffix '.qa'
             versionNameSuffix '-qa'
+            buildConfigField 'String', 'HAOKE_UPDATE_CHANNEL', '"qa"'
         }
     }
     signingConfigs {

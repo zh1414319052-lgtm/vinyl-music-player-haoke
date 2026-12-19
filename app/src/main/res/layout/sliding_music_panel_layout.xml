@@ -5,9 +5,10 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:gravity="bottom"
-    sothree:umanoOverlay="false"
+    sothree:umanoFadeColor="#66000000"
+    sothree:umanoOverlay="true"
     sothree:umanoPanelHeight="0dp"
-    sothree:umanoShadowHeight="@dimen/card_elevation">
+    sothree:umanoShadowHeight="0dp">
 
     <FrameLayout
         android:id="@+id/content_container"
@@ -18,12 +19,13 @@
         android:id="@+id/sliding_panel"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="?android:colorBackground">
+        android:background="@android:color/transparent">
 
         <FrameLayout
             android:id="@+id/player_fragment_container"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent"
+            android:background="?android:colorBackground" />
 
         <fragment
             android:id="@+id/mini_player_fragment"

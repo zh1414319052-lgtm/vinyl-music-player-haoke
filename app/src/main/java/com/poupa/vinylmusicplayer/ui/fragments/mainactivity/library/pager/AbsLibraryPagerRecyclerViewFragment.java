@@ -29,6 +29,8 @@ public abstract class AbsLibraryPagerRecyclerViewFragment<A extends RecyclerView
     View container;
     RecyclerView recyclerView;
     TextView empty;
+    View pinyinIndexBar;
+    TextView pinyinIndexBubble;
 
     private A adapter;
     private LM layoutManager;
@@ -41,6 +43,8 @@ public abstract class AbsLibraryPagerRecyclerViewFragment<A extends RecyclerView
         this.container = binding.container;
         recyclerView = binding.recyclerView;
         empty = binding.empty;
+        pinyinIndexBar = binding.pinyinIndexBar;
+        pinyinIndexBubble = binding.pinyinIndexBubble;
 
         return binding.getRoot();
     }
@@ -121,7 +125,8 @@ public abstract class AbsLibraryPagerRecyclerViewFragment<A extends RecyclerView
 
     @Override
     public void onOffsetChanged(AppBarLayout appBarLayout, int i) {
-        container.setPadding(container.getPaddingLeft(), container.getPaddingTop(), container.getPaddingRight(), getLibraryFragment().getTotalAppBarScrollingRange() + i);
+        final int offsetPad = Math.max(0, getLibraryFragment().getTotalAppBarScrollingRange() + i);
+        container.setPadding(container.getPaddingLeft(), container.getPaddingTop(), container.getPaddingRight(), offsetPad);
     }
 
     void checkIsEmpty() {

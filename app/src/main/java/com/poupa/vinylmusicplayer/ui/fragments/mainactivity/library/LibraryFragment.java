@@ -102,12 +102,42 @@ public class LibraryFragment
     }
 
     private void setUpToolbar() {
-        final int primaryColor = ThemeStore.primaryColor(requireActivity());
-        layoutBinding.appbar.setBackgroundColor(primaryColor);
-        layoutBinding.toolbar.setBackgroundColor(primaryColor);
+        layoutBinding.appbar.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        layoutBinding.toolbar.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         layoutBinding.toolbar.setNavigationIcon(R.drawable.ic_menu_white_24dp);
         requireActivity().setTitle(R.string.app_name);
         getMainActivity().setSupportActionBar(layoutBinding.toolbar);
+
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(layoutBinding.appbar, (v, insets) -> {
+            final int topInset = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars()).top;
+            final View spacer = layoutBinding.libraryStatusBarSpacer;
+            if (spacer != null && spacer.getLayoutParams().height != topInset) {
+                spacer.getLayoutParams().height = topInset;
+                spacer.requestLayout();
+            }
+            return insets;
+        });
+
+        final int primaryTextColor = androidx.core.content.ContextCompat.getColor(requireActivity(), R.color.vinyl_studio_text_primary);
+        final boolean isDarkTheme = com.kabouzeid.appthemehelper.util.ATHUtil.isWindowBackgroundDark(requireActivity());
+        if (isDarkTheme) {
+            layoutBinding.toolbar.setTitleTextColor(primaryTextColor);
+            layoutBinding.libraryRoot.setBackgroundResource(R.drawable.bg_vinyl_studio_root);
+            getMainActivity().setStatusbarColor(android.graphics.Color.TRANSPARENT);
+            layoutBinding.appbar.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
+                final int total = Math.max(1, appBarLayout.getTotalScrollRange());
+                final float frac = Math.min(1f, Math.abs(verticalOffset) / (float) total);
+                final int alpha = (int) (frac * 0xF0);
+                final int bg = android.graphics.Color.argb(alpha, 0x10, 0x10, 0x12);
+                layoutBinding.appbar.setBackgroundColor(bg);
+            });
+        } else {
+            final int primaryColor = ThemeStore.primaryColor(requireActivity());
+            layoutBinding.libraryRoot.setBackgroundColor(
+                    com.kabouzeid.appthemehelper.util.ATHUtil.resolveColor(requireActivity(), android.R.attr.windowBackground));
+            layoutBinding.appbar.setBackgroundColor(primaryColor);
+            layoutBinding.toolbar.setBackgroundColor(primaryColor);
+        }
     }
 
     private void setUpViewPager() {
@@ -117,12 +147,24 @@ public class LibraryFragment
 
         layoutBinding.tabs.setupWithViewPager(layoutBinding.pager);
 
-        final int primaryColor = ThemeStore.primaryColor(requireActivity());
-        final int normalColor = ToolbarContentTintHelper.toolbarSubtitleColor(requireActivity(), primaryColor);
-        final int selectedColor = ToolbarContentTintHelper.toolbarTitleColor(requireActivity(), primaryColor);
-        TabLayoutUtil.setTabIconColors(layoutBinding.tabs, normalColor, selectedColor);
-        layoutBinding.tabs.setTabTextColors(normalColor, selectedColor);
-        layoutBinding.tabs.setSelectedTabIndicatorColor(ThemeStore.accentColor(requireActivity()));
+        final boolean isDarkTheme = com.kabouzeid.appthemehelper.util.ATHUtil.isWindowBackgroundDark(requireActivity());
+        if (isDarkTheme) {
+            final int normalColor = androidx.core.content.ContextCompat.getColor(requireActivity(), R.color.vinyl_studio_text_secondary);
+            final int selectedColor = androidx.core.content.ContextCompat.getColor(requireActivity(), R.color.vinyl_studio_text_primary);
+            final int amberColor = androidx.core.content.ContextCompat.getColor(requireActivity(), R.color.vinyl_studio_amber);
+            TabLayoutUtil.setTabIconColors(layoutBinding.tabs, normalColor, selectedColor);
+            layoutBinding.tabs.setTabTextColors(normalColor, selectedColor);
+            layoutBinding.tabs.setSelectedTabIndicatorColor(amberColor);
+            layoutBinding.tabsDivider.setVisibility(View.VISIBLE);
+        } else {
+            final int primaryColor = ThemeStore.primaryColor(requireActivity());
+            final int normalColor = ToolbarContentTintHelper.toolbarSubtitleColor(requireActivity(), primaryColor);
+            final int selectedColor = ToolbarContentTintHelper.toolbarTitleColor(requireActivity(), primaryColor);
+            TabLayoutUtil.setTabIconColors(layoutBinding.tabs, normalColor, selectedColor);
+            layoutBinding.tabs.setTabTextColors(normalColor, selectedColor);
+            layoutBinding.tabs.setSelectedTabIndicatorColor(ThemeStore.accentColor(requireActivity()));
+            layoutBinding.tabsDivider.setVisibility(View.GONE);
+        }
 
         updateTabVisibility();
 
@@ -194,11 +236,23 @@ public class LibraryFragment
             menu.removeItem(R.id.action_colored_footers);
             menu.removeItem(R.id.action_sort_order);
         }
+        final boolean isDarkTheme = com.kabouzeid.appthemehelper.util.ATHUtil.isWindowBackgroundDark(requireActivity());
+        final int tintBg = isDarkTheme
+                ? androidx.core.content.ContextCompat.getColor(requireActivity(), R.color.vinyl_studio_bg)
+                : ATHToolbarActivity.getToolbarBackgroundColor(layoutBinding.toolbar);
         ToolbarContentTintHelper.handleOnCreateOptionsMenu(
                 requireActivity(),
                 layoutBinding.toolbar,
                 menu,
-                ATHToolbarActivity.getToolbarBackgroundColor(layoutBinding.toolbar));
+                tintBg);
+        if (isDarkTheme && layoutBinding.toolbar.getNavigationIcon() != null) {
+            final android.graphics.drawable.Drawable wrapped = androidx.core.graphics.drawable.DrawableCompat.wrap(
+                    layoutBinding.toolbar.getNavigationIcon().mutate());
+            androidx.core.graphics.drawable.DrawableCompat.setTint(
+                    wrapped,
+                    androidx.core.content.ContextCompat.getColor(requireActivity(), R.color.vinyl_studio_text_primary));
+            layoutBinding.toolbar.setNavigationIcon(wrapped);
+        }
     }
 
     @Override

@@ -2,61 +2,155 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/mini_player_root"
     android:layout_width="match_parent"
     android:layout_height="@dimen/mini_player_height"
-    android:background="?cardBackgroundColor"
-    android:clickable="true"
+    android:background="@drawable/bg_vinyl_bottom_scrim"
+    android:clickable="false"
     android:focusable="false"
     android:transitionName="@string/transition_mini_player"
     tools:ignore="UnusedAttribute">
 
-    <LinearLayout
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/mini_player_capsule"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="horizontal">
-
-        <com.poupa.vinylmusicplayer.views.IconImageView
-            android:id="@+id/mini_player_image"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_gravity="center_vertical"
-            android:layout_margin="16dp"
-            android:scaleType="centerCrop"
-            app:srcCompat="@drawable/ic_expand_less_white_24dp"
-            tools:ignore="ContentDescription" />
-
-        <TextView
-            android:id="@+id/mini_player_title"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginEnd="16dp"
-            android:layout_marginLeft="16dp"
-            android:layout_marginRight="16dp"
-            android:layout_marginStart="16dp"
-            android:layout_weight="1"
-            android:gravity="center_vertical"
-            android:singleLine="true"
-            android:textAppearance="@style/TextAppearance.AppCompat.Subhead" />
-
-        <com.poupa.vinylmusicplayer.views.IconImageView
-            android:id="@+id/mini_player_play_pause_button"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_gravity="center_vertical"
-            android:layout_marginEnd="16dp"
-            android:layout_marginRight="16dp"
-            android:scaleType="center"
-            tools:ignore="ContentDescription" />
-
-    </LinearLayout>
-
-    <me.zhanghai.android.materialprogressbar.MaterialProgressBar
-        android:id="@+id/progress_bar"
-        style="@style/Widget.MaterialProgressBar.ProgressBar.Horizontal"
-        android:layout_width="match_parent"
-        android:layout_height="3dp"
+        android:layout_height="64dp"
         android:layout_gravity="bottom"
-        app:mpb_progressStyle="horizontal"
-        app:mpb_useIntrinsicPadding="false" />
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="14dp"
+        android:layout_marginBottom="10dp"
+        android:clickable="true"
+        android:focusable="true"
+        app:cardBackgroundColor="@color/vinyl_studio_surface_mini"
+        app:cardCornerRadius="32dp"
+        app:cardElevation="6dp"
+        app:strokeColor="@color/vinyl_studio_amber_stroke_strong"
+        app:strokeWidth="1dp">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp">
+
+                <FrameLayout
+                    android:id="@+id/mini_disc_container"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_gravity="center_vertical">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        app:cardBackgroundColor="@color/vinyl_studio_surface_card"
+                        app:cardCornerRadius="22dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/vinyl_studio_amber_stroke"
+                        app:strokeWidth="1dp">
+
+                        <ImageView
+                            android:id="@+id/mini_player_image"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="centerCrop"
+                            tools:ignore="ContentDescription" />
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <ImageView
+                        android:id="@+id/mini_disc_hole"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_gravity="center"
+                        app:srcCompat="@drawable/ic_vinyl_center_hole"
+                        tools:ignore="ContentDescription" />
+
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/mini_player_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-medium"
+                        android:singleLine="true"
+                        android:textColor="@color/vinyl_studio_text_primary"
+                        android:textSize="14.5sp"
+                        tools:text="海盐汽水与午后电台" />
+
+                    <TextView
+                        android:id="@+id/mini_player_subtitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif"
+                        android:singleLine="true"
+                        android:textColor="@color/vinyl_studio_text_secondary"
+                        android:textSize="12sp"
+                        tools:text="陆遥" />
+
+                </LinearLayout>
+
+                <FrameLayout
+                    android:id="@+id/mini_player_play_pause_container"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="@drawable/bg_amber_circle_btn">
+
+                    <com.poupa.vinylmusicplayer.views.IconImageView
+                        android:id="@+id/mini_player_play_pause_button"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_gravity="center"
+                        android:scaleType="center"
+                        tools:ignore="ContentDescription" />
+
+                </FrameLayout>
+
+                <ImageButton
+                    android:id="@+id/mini_player_next_button"
+                    android:layout_width="38dp"
+                    android:layout_height="40dp"
+                    android:background="?attr/roundSelector"
+                    android:padding="7dp"
+                    android:scaleType="fitCenter"
+                    app:srcCompat="@drawable/ic_skip_next_white_24dp"
+                    app:tint="@color/vinyl_studio_text_primary"
+                    tools:ignore="ContentDescription" />
+
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/progress_bar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="2.5dp"
+                android:layout_gravity="bottom"
+                android:layout_marginStart="32dp"
+                android:layout_marginEnd="32dp"
+                android:indeterminate="false"
+                android:maxHeight="2.5dp"
+                android:minHeight="2.5dp"
+                android:progressDrawable="@drawable/bg_mini_progress_amber" />
+
+        </FrameLayout>
+
+    </com.google.android.material.card.MaterialCardView>
 
 </FrameLayout>

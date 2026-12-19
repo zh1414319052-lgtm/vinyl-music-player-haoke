@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:id="@+id/app_widget_big"
-    android:background="@android:color/black">
+    android:background="@drawable/bg_vinyl_widget_dark">
 
     <ImageView
         android:id="@+id/image"

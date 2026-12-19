@@ -43,12 +43,15 @@ public abstract class AbsSlidingMusicPanelActivity extends AbsMusicServiceActivi
 
     private NowPlayingScreen currentNowPlayingScreen;
     AbsPlayerFragment playerFragment;
+    private View playerFragmentContainer;
     private MiniPlayerFragment miniPlayerFragment;
 
     private ValueAnimator navigationBarColorAnimator;
     private final ArgbEvaluator argbEvaluator = new ArgbEvaluator();
 
     private final WeakMethodReference<AbsSlidingMusicPanelActivity> onDiscographyChanged = new WeakMethodReference<>(this, AbsSlidingMusicPanelActivity::reload);
+
+    private int bottomInsetPx = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -70,8 +73,33 @@ public abstract class AbsSlidingMusicPanelActivity extends AbsMusicServiceActivi
         getSupportFragmentManager().beginTransaction().replace(R.id.player_fragment_container, fragment).commit();
         getSupportFragmentManager().executePendingTransactions();
 
+        playerFragmentContainer = findViewById(R.id.player_fragment_container);
         playerFragment = (AbsPlayerFragment) getSupportFragmentManager().findFragmentById(R.id.player_fragment_container);
         miniPlayerFragment = (MiniPlayerFragment) getSupportFragmentManager().findFragmentById(R.id.mini_player_fragment);
+        if (playerFragmentContainer != null) {
+            playerFragmentContainer.setAlpha(0f);
+            playerFragmentContainer.setVisibility(View.INVISIBLE);
+        }
+
+        // Apply navigation gesture bar bottom inset inside mini player root so capsule floats cleanly above the gesture pill
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(slidingUpPanelLayout, (v, insets) -> {
+            final int navBottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom;
+            bottomInsetPx = navBottom;
+            final View miniView = miniPlayerFragment != null ? miniPlayerFragment.getView() : null;
+            if (miniView != null) {
+                final int baseH = getResources().getDimensionPixelSize(R.dimen.mini_player_height);
+                final android.view.ViewGroup.LayoutParams lp = miniView.getLayoutParams();
+                if (lp != null && lp.height != baseH + navBottom) {
+                    lp.height = baseH + navBottom;
+                    miniView.setLayoutParams(lp);
+                }
+                miniView.setPadding(miniView.getPaddingLeft(), miniView.getPaddingTop(), miniView.getPaddingRight(), navBottom);
+                if (!MusicPlayerRemote.getPlayingQueue().isEmpty()) {
+                    slidingUpPanelLayout.setPanelHeight(baseH + navBottom);
+                }
+            }
+            return insets;
+        });
 
         //noinspection ConstantConditions
         miniPlayerFragment.getView().setOnClickListener(v -> expandPanel());
@@ -97,7 +125,9 @@ public abstract class AbsSlidingMusicPanelActivity extends AbsMusicServiceActivi
         });
         slidingUpPanelLayout.addPanelSlideListener(this);
 
-        statusBarCollapsedColor = ThemeStore.primaryColor(this);
+        statusBarCollapsedColor = com.kabouzeid.appthemehelper.util.ATHUtil.isWindowBackgroundDark(this)
+                ? Color.TRANSPARENT
+                : ThemeStore.primaryColor(this);
         statusBarExpandedColor = Color.TRANSPARENT;
     }
 
@@ -194,6 +224,13 @@ public abstract class AbsSlidingMusicPanelActivity extends AbsMusicServiceActivi
         playerFragment.setMenuVisibility(false);
         playerFragment.setUserVisibleHint(false);
         playerFragment.onHide();
+        if (playerFragmentContainer != null) {
+            playerFragmentContainer.setAlpha(0f);
+            playerFragmentContainer.setVisibility(View.INVISIBLE);
+        }
+        if (miniPlayerFragment != null) {
+            miniPlayerFragment.setPanelExpanded(false);
+        }
     }
 
     public void onPanelExpanded(View panel) {
@@ -207,9 +244,20 @@ public abstract class AbsSlidingMusicPanelActivity extends AbsMusicServiceActivi
         playerFragment.setMenuVisibility(true);
         playerFragment.setUserVisibleHint(true);
         playerFragment.onShow();
+        if (playerFragmentContainer != null) {
+            playerFragmentContainer.setAlpha(1f);
+            playerFragmentContainer.setVisibility(View.VISIBLE);
+        }
+        if (miniPlayerFragment != null) {
+            miniPlayerFragment.setPanelExpanded(true);
+        }
     }
 
     private void setMiniPlayerAlphaProgress(@FloatRange(from = 0, to = 1) float progress) {
+        if (playerFragmentContainer != null) {
+            playerFragmentContainer.setAlpha(progress);
+            playerFragmentContainer.setVisibility(progress <= 0f ? View.INVISIBLE : View.VISIBLE);
+        }
         if (miniPlayerFragment.getView() == null) return;
         float alpha = 1 - progress;
         miniPlayerFragment.getView().setAlpha(alpha);
@@ -234,7 +282,7 @@ public abstract class AbsSlidingMusicPanelActivity extends AbsMusicServiceActivi
             slidingUpPanelLayout.setPanelHeight(0);
             collapsePanel();
         } else {
-            slidingUpPanelLayout.setPanelHeight(getResources().getDimensionPixelSize(R.dimen.mini_player_height));
+            slidingUpPanelLayout.setPanelHeight(getResources().getDimensionPixelSize(R.dimen.mini_player_height) + bottomInsetPx);
         }
     }
 

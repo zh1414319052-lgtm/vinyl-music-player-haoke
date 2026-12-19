@@ -113,7 +113,7 @@ public final class AppLocaleHelper {
         if (res == null) {
             return base;
         }
-        final Configuration config = new Configuration(res.getConfiguration());
+        final Configuration config = new Configuration();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             config.setLocale(target);
             final LocaleList singleList = new LocaleList(target);

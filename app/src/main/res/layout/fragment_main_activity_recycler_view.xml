@@ -9,7 +9,31 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
+        android:paddingBottom="96dp"
         android:scrollbars="none" />
+
+    <com.poupa.vinylmusicplayer.views.PinyinIndexBar
+        android:id="@+id/pinyin_index_bar"
+        android:layout_width="18dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="end|center_vertical"
+        android:layout_marginTop="48dp"
+        android:layout_marginBottom="102dp"
+        android:layout_marginEnd="4dp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/pinyin_index_bubble"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:layout_gravity="center"
+        android:background="@drawable/bg_amber_circle_btn"
+        android:elevation="6dp"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center"
+        android:textColor="@color/vinyl_studio_on_amber"
+        android:textSize="22sp"
+        android:visibility="gone" />
 
     <TextView
         android:id="@android:id/empty"

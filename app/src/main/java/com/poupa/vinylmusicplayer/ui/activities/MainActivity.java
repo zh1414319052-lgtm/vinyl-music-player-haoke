@@ -46,8 +46,13 @@ import com.poupa.vinylmusicplayer.ui.activities.base.AbsSlidingMusicPanelActivit
 import com.poupa.vinylmusicplayer.ui.activities.intro.AppIntroActivity;
 import com.poupa.vinylmusicplayer.ui.fragments.mainactivity.folders.FoldersFragment;
 import com.poupa.vinylmusicplayer.ui.fragments.mainactivity.library.LibraryFragment;
+import com.poupa.vinylmusicplayer.updates.HaokeUpdateModels.Release;
+import com.poupa.vinylmusicplayer.updates.HaokeUpdateModels.ResultKind;
+import com.poupa.vinylmusicplayer.updates.HaokeUpdateRuntime;
+import com.poupa.vinylmusicplayer.updates.UpdateAvailableDialog;
 import com.poupa.vinylmusicplayer.util.MusicUtil;
 import com.poupa.vinylmusicplayer.util.PreferenceUtil;
+import com.poupa.vinylmusicplayer.util.SafeToast;
 import com.sothree.slidinguppanel.SlidingUpPanelLayout;
 
 import java.io.File;
@@ -71,6 +76,10 @@ public class MainActivity extends AbsSlidingMusicPanelActivity implements Palett
     private View navigationDrawerHeader;
 
     private boolean blockRequestPermissions;
+    private boolean isResumedForUpdates;
+    private boolean blockingDialogVisible;
+    @Nullable
+    private HaokeUpdateRuntime updateRuntime;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -90,7 +99,105 @@ public class MainActivity extends AbsSlidingMusicPanelActivity implements Palett
         }
 
         if (!checkShowIntro()) {
-            showChangelog();
+            blockingDialogVisible = showChangelog();
+        } else {
+            blockingDialogVisible = true;
+        }
+
+        initUpdateRuntime();
+    }
+
+    private void initUpdateRuntime() {
+        updateRuntime = new HaokeUpdateRuntime(this, new HaokeUpdateRuntime.UiCallbacks() {
+            @Override
+            public boolean canPresentOfferNow() {
+                return canPromptUpdatesNow();
+            }
+
+            @Override
+            public void showUpdateOffer(final Release release, final HaokeUpdateRuntime runtime) {
+                if (canPromptUpdatesNow()) {
+                    UpdateAvailableDialog.show(MainActivity.this, release, runtime);
+                }
+            }
+
+            @Override
+            public void showManualStatus(final ResultKind kind, final String errorCode) {
+                // Silent foreground checks never display status toasts
+            }
+
+            @Override
+            public void openExternalUrl(final String url) {
+                if (url == null) {
+                    SafeToast.show(MainActivity.this, R.string.cannot_open_link);
+                    return;
+                }
+                final Uri uri = Uri.parse(url);
+                if (!"https".equalsIgnoreCase(uri.getScheme())) {
+                    SafeToast.show(MainActivity.this, R.string.cannot_open_link);
+                    return;
+                }
+                final Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                try {
+                    startActivity(intent);
+                } catch (android.content.ActivityNotFoundException ignored) {
+                    SafeToast.show(MainActivity.this, R.string.cannot_open_link);
+                }
+            }
+        });
+    }
+
+    private boolean canPromptUpdatesNow() {
+        if (isFinishing() || isDestroyed() || !isResumedForUpdates || blockingDialogVisible) {
+            return false;
+        }
+        if (drawerLayout != null && drawerLayout.isDrawerOpen(navigationView)) {
+            return false;
+        }
+        return getPanelState() != SlidingUpPanelLayout.PanelState.EXPANDED;
+    }
+
+    private void syncUpdateLifecycle() {
+        if (updateRuntime != null) {
+            updateRuntime.updateLifecycle(isResumedForUpdates, canPromptUpdatesNow());
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        isResumedForUpdates = true;
+        if (blockingDialogVisible && PreferenceUtil.getInstance().introShown() && isChangelogRead()) {
+            blockingDialogVisible = false;
+        }
+        syncUpdateLifecycle();
+    }
+
+    @Override
+    protected void onPause() {
+        isResumedForUpdates = false;
+        if (updateRuntime != null) {
+            updateRuntime.updateLifecycle(false, false);
+        }
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (updateRuntime != null) {
+            updateRuntime.dispose();
+            updateRuntime = null;
+        }
+        super.onDestroy();
+    }
+
+    private boolean isChangelogRead() {
+        try {
+            PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return pInfo.versionCode == PreferenceUtil.getInstance().getLastChangelogVersion();
+        } catch (PackageManager.NameNotFoundException e) {
+            return true;
         }
     }
 
@@ -131,9 +238,11 @@ public class MainActivity extends AbsSlidingMusicPanelActivity implements Palett
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == APP_INTRO_REQUEST) {
             blockRequestPermissions = false;
+            blockingDialogVisible = false;
             if (!hasPermissions()) {
                 requestPermissions();
             }
+            syncUpdateLifecycle();
         }
     }
 
@@ -197,6 +306,17 @@ public class MainActivity extends AbsSlidingMusicPanelActivity implements Palett
 
     private void setUpDrawerLayout() {
         setUpNavigationView();
+        drawerLayout.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
+            @Override
+            public void onDrawerOpened(View drawerView) {
+                syncUpdateLifecycle();
+            }
+
+            @Override
+            public void onDrawerClosed(View drawerView) {
+                syncUpdateLifecycle();
+            }
+        });
     }
 
     private void updateNavigationDrawerHeader() {
@@ -341,12 +461,14 @@ public class MainActivity extends AbsSlidingMusicPanelActivity implements Palett
     public void onPanelExpanded(View view) {
         super.onPanelExpanded(view);
         drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
+        syncUpdateLifecycle();
     }
 
     @Override
     public void onPanelCollapsed(View view) {
         super.onPanelCollapsed(view);
         drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED);
+        syncUpdateLifecycle();
     }
 
     private boolean checkShowIntro() {
@@ -360,16 +482,18 @@ public class MainActivity extends AbsSlidingMusicPanelActivity implements Palett
         return false;
     }
 
-    private void showChangelog() {
+    private boolean showChangelog() {
         try {
             PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
             int currentVersion = pInfo.versionCode;
             if (currentVersion != PreferenceUtil.getInstance().getLastChangelogVersion()) {
                 new ChangelogDialog.Builder(this).show();
+                return true;
             }
         } catch (PackageManager.NameNotFoundException e) {
             e.printStackTrace();
         }
+        return false;
     }
 
     @Override

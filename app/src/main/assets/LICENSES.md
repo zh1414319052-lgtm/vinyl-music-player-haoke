@@ -1,5 +1,16 @@
 # Licenses
-## Vinyl Music Player
+## Vinyl Music Player — Haoke Community Edition (黑胶音乐播放器 浩科优化版)
+
+This build is a modified community edition based on the open-source project **Vinyl Music Player** (upstream `VinylMusicPlayer/VinylMusicPlayer`, version `1.11.0`, GPL-3.0-only), not an official upstream release.
+
+- Corresponding modified source code (GPL-3.0): https://github.com/zh1414319052-lgtm/vinyl-music-player-haoke
+- Public download & project page: https://haoke.org/software/5f0894cc148d8b69
+- Modifications include Chinese/English localization following the system primary language, 17 local-playback & library enhancements, signed Haoke update notifications, and the Warm Dark Vinyl Studio (Style A) UI & matching adaptive icon.
+
+## Bundled/Design Typography Notice
+- **Noto Sans SC** — Copyright Google LLC / Adobe Systems Incorporated, licensed under **SIL Open Font License 1.1** (used for design workbench renders; Android runtime uses system sans-serif / Noto Sans CJK SC).
+
+## Vinyl Music Player (Upstream)
 
 
 

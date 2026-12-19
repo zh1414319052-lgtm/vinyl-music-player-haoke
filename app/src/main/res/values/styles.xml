@@ -14,6 +14,11 @@
         <!-- Override Material style -->
         <item name="backgroundOverlayColorAlpha">1.0</item>
         <item name="actionTextColorAlpha">1.0</item>
+        <item name="backgroundTint">@color/vinyl_studio_surface_elevated</item>
+    </style>
+
+    <style name="VinylSnackbarText" parent="@style/Widget.MaterialComponents.Snackbar.TextView">
+        <item name="android:textColor">@color/vinyl_studio_text_primary</item>
     </style>
 
     <style name="OverFlowButton">
@@ -34,12 +39,13 @@
     </style>
 
     <style name="Toolbar">
-        <item name="titleMarginStart">16dp</item>
+        <item name="titleMarginStart">12dp</item>
+        <item name="contentInsetStartWithNavigation">0dp</item>
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">?android:attr/actionBarSize</item>
         <item name="android:theme">@style/ThemeOverlay.AppCompat.Dark.ActionBar</item>
         <item name="popupTheme">?toolbarPopupTheme</item>
-        <item name="android:elevation" tools:ignore="NewApi">@dimen/toolbar_elevation</item>
+        <item name="android:elevation" tools:ignore="NewApi">0dp</item>
         <item name="android:transitionName" tools:ignore="NewApi">toolbar</item>
     </style>
 

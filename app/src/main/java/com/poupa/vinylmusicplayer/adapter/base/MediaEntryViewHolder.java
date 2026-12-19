@@ -59,6 +59,38 @@ public class MediaEntryViewHolder extends AbstractDraggableSwipeableItemViewHold
     @Nullable
     public final View paletteColorContainer;
 
+    @Nullable
+    public final View playingIndicatorBar;
+
+    @Nullable
+    public final ImageView playingBarsBadge;
+
+    @Nullable
+    public final TextView qualityBadge;
+
+    @Nullable
+    public final TextView duration;
+
+    public MediaEntryViewHolder(@NonNull View customItemView) {
+        super(customItemView);
+        dummyContainer = null;
+        imageBorderTheme = null;
+        image = null;
+        imageText = null;
+        title = null;
+        titleScrollview = null;
+        text = null;
+        menu = null;
+        separator = null;
+        shortSeparator = null;
+        dragView = null;
+        paletteColorContainer = null;
+        playingIndicatorBar = null;
+        playingBarsBadge = null;
+        qualityBadge = null;
+        duration = null;
+    }
+
     public MediaEntryViewHolder(@NonNull ItemListBinding binding) {
         super(binding.getRoot());
 
@@ -74,6 +106,10 @@ public class MediaEntryViewHolder extends AbstractDraggableSwipeableItemViewHold
         shortSeparator  = binding.shortSeparator;
         dragView = binding.dragView;
         paletteColorContainer = null;
+        playingIndicatorBar = binding.playingIndicatorBar;
+        playingBarsBadge = binding.playingBarsBadge;
+        qualityBadge = binding.qualityBadge;
+        duration = binding.duration;
 
         final View itemView = binding.getRoot();
         itemView.setOnClickListener(this);
@@ -95,6 +131,10 @@ public class MediaEntryViewHolder extends AbstractDraggableSwipeableItemViewHold
         shortSeparator  = null;
         dragView = null;
         paletteColorContainer = binding.paletteColorContainer;
+        playingIndicatorBar = null;
+        playingBarsBadge = null;
+        qualityBadge = null;
+        duration = null;
 
         final View itemView = binding.getRoot();
         itemView.setOnClickListener(this);
@@ -116,6 +156,10 @@ public class MediaEntryViewHolder extends AbstractDraggableSwipeableItemViewHold
         shortSeparator  = null;
         dragView = null;
         paletteColorContainer = binding.paletteColorContainer;
+        playingIndicatorBar = null;
+        playingBarsBadge = null;
+        qualityBadge = null;
+        duration = null;
 
         final View itemView = binding.getRoot();
         itemView.setOnClickListener(this);
@@ -137,6 +181,10 @@ public class MediaEntryViewHolder extends AbstractDraggableSwipeableItemViewHold
         shortSeparator  = null;
         dragView = null;
         paletteColorContainer = null;
+        playingIndicatorBar = null;
+        playingBarsBadge = null;
+        qualityBadge = null;
+        duration = null;
 
         final View itemView = binding.getRoot();
         itemView.setOnClickListener(this);
@@ -157,6 +205,10 @@ public class MediaEntryViewHolder extends AbstractDraggableSwipeableItemViewHold
         shortSeparator  = null;
         dragView = null;
         paletteColorContainer = null;
+        playingIndicatorBar = null;
+        playingBarsBadge = null;
+        qualityBadge = null;
+        duration = null;
 
         final View itemView = binding.getRoot();
         itemView.setOnClickListener(this);
@@ -178,6 +230,10 @@ public class MediaEntryViewHolder extends AbstractDraggableSwipeableItemViewHold
         shortSeparator  = binding.shortSeparator;
         dragView = binding.dragView;
         paletteColorContainer = null;
+        playingIndicatorBar = null;
+        playingBarsBadge = null;
+        qualityBadge = null;
+        duration = null;
 
         final View itemView = binding.getRoot();
         itemView.setOnClickListener(this);
@@ -199,6 +255,10 @@ public class MediaEntryViewHolder extends AbstractDraggableSwipeableItemViewHold
         shortSeparator  = binding.shortSeparator;
         dragView = binding.dragView;
         paletteColorContainer = null;
+        playingIndicatorBar = null;
+        playingBarsBadge = null;
+        qualityBadge = null;
+        duration = null;
 
         final View itemView = binding.getRoot();
         itemView.setOnClickListener(this);

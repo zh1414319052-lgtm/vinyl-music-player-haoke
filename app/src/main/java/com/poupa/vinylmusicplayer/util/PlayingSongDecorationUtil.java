@@ -45,10 +45,58 @@ public class PlayingSongDecorationUtil {
             Song song,
             @NonNull final AppCompatActivity activity)
     {
+        final boolean isPlaying = MusicPlayerRemote.isPlaying(song);
+        final boolean hasStudioIndicators = (holder.playingIndicatorBar != null || holder.playingBarsBadge != null);
+
+        if (hasStudioIndicators) {
+            // Style A: Keep real album cover visible, highlight via left amber bar + equalizer badge + amber title
+            if (holder.playingIndicatorBar != null) {
+                holder.playingIndicatorBar.setVisibility(isPlaying ? View.VISIBLE : View.GONE);
+            }
+            if (holder.playingBarsBadge != null) {
+                holder.playingBarsBadge.setVisibility(isPlaying ? View.VISIBLE : View.GONE);
+            }
+            if (holder.title != null) {
+                holder.title.setTypeface(null, isPlaying ? Typeface.BOLD : Typeface.NORMAL);
+                holder.title.setTextColor(isPlaying
+                        ? androidx.core.content.ContextCompat.getColor(activity, R.color.vinyl_studio_amber)
+                        : ATHUtil.resolveColor(activity, android.R.attr.textColorPrimary, ThemeStore.textColorPrimary(activity)));
+            }
+            if (holder.image != null) {
+                holder.image.clearColorFilter();
+                holder.image.clearAnimation();
+                holder.image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                holder.image.setVisibility(songAdapter.isShowAlbumImage() ? View.VISIBLE : View.GONE);
+            }
+            if (holder.imageText != null) {
+                holder.imageText.setVisibility(songAdapter.isShowAlbumImage() ? View.INVISIBLE : View.VISIBLE);
+            }
+            if ((holder.image != null) && songAdapter.isShowAlbumImage()) {
+                GlideApp.with(activity)
+                        .asBitmapPalette()
+                        .load(VinylGlideExtension.getSongModel(song))
+                        .transition(VinylGlideExtension.getDefaultTransition())
+                        .songOptions(song)
+                        .into(new VinylColoredTarget(holder.image) {
+                            @Override
+                            public void onLoadCleared(Drawable placeholder) {
+                                super.onLoadCleared(placeholder);
+                                songAdapter.setColors(getDefaultFooterColor(), holder);
+                            }
+
+                            @Override
+                            public void onColorReady(int color) {
+                                songAdapter.setColors(songAdapter.isUsePalette() ? color : getDefaultFooterColor(), holder);
+                            }
+                        });
+            }
+            return;
+        }
+
         PlayingSongDecorationUtil.decorate(holder.title, holder.image, holder.imageText, song, activity, songAdapter.isShowAlbumImage());
 
         if ((holder.image != null) && songAdapter.isShowAlbumImage()) {
-            if (!MusicPlayerRemote.isPlaying(song)) {
+            if (!isPlaying) {
                 GlideApp.with(activity)
                     .asBitmapPalette()
                     .load(VinylGlideExtension.getSongModel(song))

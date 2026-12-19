@@ -135,8 +135,8 @@
     <string name="x_selected">已选择 %1$d</string>
     <string name="primary_color">主色调</string>
     <string name="accent_color">强调色</string>
-    <string name="primary_color_desc">主题主色调，默认为靛蓝色。</string>
-    <string name="accent_color_desc">主题强调色，默认为粉色。</string>
+    <string name="primary_color_desc">主题主色调，默认为暗夜炭黑。</string>
+    <string name="accent_color_desc">主题强调色，默认为琥珀金。</string>
     <string name="update_image">更新图片</string>
     <string name="playlist_empty_text">播放列表为空</string>
     <string name="no_playlists">没有播放列表</string>
@@ -532,4 +532,28 @@
     <string name="crossfade_8s">8 秒</string>
     <string name="crossfade_9s">9 秒</string>
     <string name="crossfade_10s">10 秒</string>
+    <!-- Style A UI & Haoke Formal Updates -->
+    <string name="action_shuffle_all_short">随机播放全部</string>
+    <string name="songs_count_and_sort">%1$d 首 · %2$s</string>
+    <string name="haoke_check_updates">检查浩科版更新</string>
+    <string name="haoke_check_updates_summary">从 haoke.org 验证签名更新</string>
+    <string name="haoke_modified_source">浩科修改版源码</string>
+    <string name="haoke_modified_source_summary">GPL-3.0 对应源码仓库（GitHub）</string>
+    <string name="haoke_update_available_title">发现浩科新版 %1$s</string>
+    <string name="haoke_update_ignore">忽略此版</string>
+    <string name="haoke_update_later">稍后</string>
+    <string name="haoke_update_view">前往下载页</string>
+    <string name="haoke_update_version_page">版本详情</string>
+    <string name="haoke_update_checking">正在检查更新…</string>
+    <string name="haoke_update_channel_not_ready">更新通道尚未启用</string>
+    <string name="haoke_update_up_to_date">当前已是最新浩科版本</string>
+    <string name="haoke_update_none">当前通道暂无已发布更新</string>
+    <string name="haoke_update_withdrawn">该版本更新通知已撤回</string>
+    <string name="haoke_update_incompatible">暂无适配当前设备的更新</string>
+    <string name="haoke_update_failed">检查更新失败（%1$s）</string>
+    <string name="haoke_update_default_notes">发现经签名校验的新版本，请前往版本详情页查看说明并下载。</string>
+    <string name="mi_label_button_cta">开始使用</string>
+    <string name="mi_content_description_back">上一步</string>
+    <string name="mi_content_description_next">下一步</string>
+    <string name="mi_content_description_skip">跳过</string>
 </resources>

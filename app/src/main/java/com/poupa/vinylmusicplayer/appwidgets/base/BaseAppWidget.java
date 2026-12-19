@@ -211,13 +211,13 @@ public abstract class BaseAppWidget extends AppWidgetProvider {
         } else {
             int currentTheme = PreferenceUtil.getInstance().getGeneralTheme();
             if(currentTheme == R.style.Theme_VinylMusicPlayer || currentTheme == R.style.Theme_VinylMusicPlayer_Black){
-                appWidgetView.setInt(getId(), "setBackgroundResource", R.color.cardview_dark_background);
-                appWidgetView.setTextColor(R.id.title, resources.getColor(R.color.ate_primary_text_dark));
-                appWidgetView.setTextColor(R.id.text, resources.getColor(R.color.ate_primary_text_dark));
+                appWidgetView.setInt(getId(), "setBackgroundResource", R.drawable.bg_vinyl_widget_dark);
+                appWidgetView.setTextColor(R.id.title, resources.getColor(R.color.vinyl_studio_text_primary));
+                appWidgetView.setTextColor(R.id.text, resources.getColor(R.color.vinyl_studio_text_secondary));
             }else{
                 appWidgetView.setInt(getId(), "setBackgroundResource", R.color.md_grey_50);
                 appWidgetView.setTextColor(R.id.title, resources.getColor(R.color.ate_primary_text_light));
-                appWidgetView.setTextColor(R.id.text, resources.getColor(R.color.ate_primary_text_light));
+                appWidgetView.setTextColor(R.id.text, resources.getColor(R.color.ate_secondary_text_light));
             }
         }
     }
@@ -256,15 +256,21 @@ public abstract class BaseAppWidget extends AppWidgetProvider {
 
                             private void update(@Nullable Bitmap bitmap, int color) {
                                 final int imageSize = getImageSize(service);
-                                final float cardRadius = getCardRadius(service);
+                                final float cardRadius = Math.max(getCardRadius(service), 12f * appContext.getResources().getDisplayMetrics().density);
+                                final int amberColor = androidx.core.content.ContextCompat.getColor(appContext, R.color.vinyl_studio_amber);
+                                final int primaryText = androidx.core.content.ContextCompat.getColor(appContext, R.color.vinyl_studio_text_primary);
+                                final int currentTheme = PreferenceUtil.getInstance().getGeneralTheme();
+                                final boolean isDark = (currentTheme == R.style.Theme_VinylMusicPlayer || currentTheme == R.style.Theme_VinylMusicPlayer_Black);
+                                final int playBtnColor = isDark ? amberColor : color;
+                                final int navBtnColor = isDark ? primaryText : color;
 
                                 // Set correct drawable for pause state
                                 int playPauseRes = isPlaying ? R.drawable.ic_pause_white_24dp : R.drawable.ic_play_arrow_white_24dp;
-                                appWidgetView.setImageViewBitmap(R.id.button_toggle_play_pause, ImageUtil.createBitmap(ImageUtil.getTintedVectorDrawable(appContext, playPauseRes, color)));
+                                appWidgetView.setImageViewBitmap(R.id.button_toggle_play_pause, ImageUtil.createBitmap(ImageUtil.getTintedVectorDrawable(appContext, playPauseRes, playBtnColor)));
 
                                 // Set prev/next button drawables
-                                appWidgetView.setImageViewBitmap(R.id.button_next, ImageUtil.createBitmap(ImageUtil.getTintedVectorDrawable(appContext, R.drawable.ic_skip_next_white_24dp, color)));
-                                appWidgetView.setImageViewBitmap(R.id.button_prev, ImageUtil.createBitmap(ImageUtil.getTintedVectorDrawable(appContext, R.drawable.ic_skip_previous_white_24dp, color)));
+                                appWidgetView.setImageViewBitmap(R.id.button_next, ImageUtil.createBitmap(ImageUtil.getTintedVectorDrawable(appContext, R.drawable.ic_skip_next_white_24dp, navBtnColor)));
+                                appWidgetView.setImageViewBitmap(R.id.button_prev, ImageUtil.createBitmap(ImageUtil.getTintedVectorDrawable(appContext, R.drawable.ic_skip_previous_white_24dp, navBtnColor)));
 
                                 final Drawable image = getAlbumArtDrawable(appContext.getResources(), bitmap);
                                 final Bitmap roundedBitmap = createRoundedBitmap(image, imageSize, imageSize, cardRadius, cardRadius);

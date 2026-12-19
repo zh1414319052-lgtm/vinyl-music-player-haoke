@@ -48,12 +48,14 @@ public class SongsFragment extends AbsLibraryPagerRecyclerViewCustomGridSizeFrag
         List<? extends Song> dataSet = getAdapter() == null ? new ArrayList<>() : getAdapter().getDataSet();
 
         if (getGridSize() <= getMaxGridSizeForList()) {
-            return new ShuffleButtonSongAdapter(
+            final ShuffleButtonSongAdapter shuffleAdapter = new ShuffleButtonSongAdapter(
                     getLibraryFragment().getMainActivity(),
                     dataSet,
                     itemLayoutRes,
                     usePalette,
                     getLibraryFragment().getMainActivity());
+            shuffleAdapter.setOnSortChangedListener(this::reload);
+            return shuffleAdapter;
         }
         return new SongAdapter(
                 getLibraryFragment().getMainActivity(),
@@ -159,11 +161,81 @@ public class SongsFragment extends AbsLibraryPagerRecyclerViewCustomGridSizeFrag
     @Override
     public void onLoadFinished(@NonNull Loader<ArrayList<Song>> loader, ArrayList<Song> data) {
         getAdapter().swapDataSet(data);
+        updatePinyinIndexBar(data);
     }
 
     @Override
     public void onLoaderReset(@NonNull Loader<ArrayList<Song>> loader) {
         getAdapter().swapDataSet(new ArrayList<>());
+        updatePinyinIndexBar(new ArrayList<>());
+    }
+
+    private void updatePinyinIndexBar(@NonNull List<Song> songs) {
+        if (!(pinyinIndexBar instanceof com.poupa.vinylmusicplayer.views.PinyinIndexBar bar)) {
+            return;
+        }
+        final boolean showBar = (getGridSize() <= getMaxGridSizeForList()) && !songs.isEmpty();
+        bar.setVisibility(showBar ? android.view.View.VISIBLE : android.view.View.GONE);
+        if (!showBar) {
+            return;
+        }
+        final com.poupa.vinylmusicplayer.sort.SortOrder<Song> order =
+                com.poupa.vinylmusicplayer.sort.SongSortOrder.fromPreference(loadSortOrder());
+        final java.util.LinkedHashSet<String> sectionSet = new java.util.LinkedHashSet<>();
+        for (Song s : songs) {
+            final String letter = order.sectionNameBuilder.apply(s);
+            if (letter != null && !letter.isEmpty()) {
+                sectionSet.add(letter.substring(0, 1).toUpperCase(java.util.Locale.ROOT));
+            }
+        }
+        final ArrayList<String> list = new ArrayList<>(sectionSet);
+        if (!list.isEmpty()) {
+            bar.setSections(list);
+            final String initial = list.get(0);
+            bar.setActiveSection(initial);
+        }
+        bar.setOnSectionSelectedListener(new com.poupa.vinylmusicplayer.views.PinyinIndexBar.OnSectionSelectedListener() {
+            @Override
+            public void onSectionSelected(@NonNull String section, float touchY) {
+                if (pinyinIndexBubble != null) {
+                    pinyinIndexBubble.setText(section);
+                    pinyinIndexBubble.setVisibility(android.view.View.VISIBLE);
+                }
+                final List<? extends Song> ds = getAdapter().getDataSet();
+                final int offset = (getAdapter() instanceof com.poupa.vinylmusicplayer.adapter.song.AbsOffsetSongAdapter) ? 1 : 0;
+                for (int i = 0; i < ds.size(); i++) {
+                    final String sec = order.sectionNameBuilder.apply(ds.get(i));
+                    if (sec != null && !sec.isEmpty()
+                            && sec.substring(0, 1).equalsIgnoreCase(section)) {
+                        getLayoutManager().scrollToPositionWithOffset(i + offset, 0);
+                        break;
+                    }
+                }
+            }
+
+            @Override
+            public void onSectionTouchReleased() {
+                if (pinyinIndexBubble != null) {
+                    pinyinIndexBubble.setVisibility(android.view.View.GONE);
+                }
+            }
+        });
+        getRecyclerView().clearOnScrollListeners();
+        getRecyclerView().addOnScrollListener(new androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull androidx.recyclerview.widget.RecyclerView rv, int dx, int dy) {
+                final int firstPos = getLayoutManager().findFirstVisibleItemPosition();
+                final int offset = (getAdapter() instanceof com.poupa.vinylmusicplayer.adapter.song.AbsOffsetSongAdapter) ? 1 : 0;
+                final int dataIdx = Math.max(0, firstPos - offset);
+                final List<? extends Song> ds = getAdapter().getDataSet();
+                if (dataIdx < ds.size()) {
+                    final String sec = order.sectionNameBuilder.apply(ds.get(dataIdx));
+                    if (sec != null && !sec.isEmpty()) {
+                        bar.setActiveSection(sec.substring(0, 1).toUpperCase(java.util.Locale.ROOT));
+                    }
+                }
+            }
+        });
     }
 
     private static class AsyncSongLoader extends WrappedAsyncTaskLoader<ArrayList<Song>> {

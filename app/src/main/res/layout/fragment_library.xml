@@ -2,15 +2,27 @@
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/library_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@drawable/bg_vinyl_studio_root"
     tools:context=".ui.fragments.mainactivity.library.LibraryFragment">
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/appbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@android:color/transparent"
+        android:elevation="0dp"
+        android:stateListAnimator="@null"
+        app:elevation="0dp"
         tools:ignore="UnusedAttribute">
+
+        <com.poupa.vinylmusicplayer.views.StatusBarView
+            android:id="@+id/library_status_bar_spacer"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/status_bar_padding"
+            android:background="@android:color/transparent" />
 
         <FrameLayout
             android:layout_width="match_parent"
@@ -20,17 +32,35 @@
             <androidx.appcompat.widget.Toolbar
                 android:id="@+id/toolbar"
                 style="@style/Toolbar"
+                android:background="@android:color/transparent"
                 android:elevation="0dp"
-                tools:ignore="UnusedAttribute">
-            </androidx.appcompat.widget.Toolbar>
+                tools:ignore="UnusedAttribute" />
         </FrameLayout>
 
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/tabs"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/tab_height"
-            app:tabContentStart="72dp"
-            app:tabMode="scrollable" />
+            android:layout_height="44dp"
+            android:background="@android:color/transparent"
+            app:tabContentStart="16dp"
+            app:tabGravity="start"
+            app:tabIndicator="@drawable/ic_tab_indicator_amber"
+            app:tabIndicatorColor="@color/vinyl_studio_amber"
+            app:tabIndicatorFullWidth="false"
+            app:tabIndicatorGravity="bottom"
+            app:tabIndicatorHeight="3dp"
+            app:tabMinWidth="0dp"
+            app:tabMode="scrollable"
+            app:tabPaddingEnd="11dp"
+            app:tabPaddingStart="11dp"
+            app:tabRippleColor="@color/vinyl_studio_amber_soft"
+            app:tabTextAppearance="@style/TextAppearance.Vinyl.Tab" />
+
+        <View
+            android:id="@+id/tabs_divider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/vinyl_studio_divider" />
 
     </com.google.android.material.appbar.AppBarLayout>
 

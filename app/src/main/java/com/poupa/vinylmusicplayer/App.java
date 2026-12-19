@@ -45,12 +45,29 @@ public class App extends MultiDexApplication {
         context = getApplicationContext();
         AppLocaleHelper.applyToApplication(context);
 
-        // default theme
-        if (!ThemeStore.isConfigured(this, 1)) {
+        // default theme: Style A - Warm Dark Vinyl Studio
+        if (!ThemeStore.isConfigured(this, 2)) {
             ThemeStore.editTheme(this)
-                    .primaryColorRes(R.color.md_indigo_500)
-                    .accentColorRes(R.color.md_pink_A400)
+                    .primaryColorRes(R.color.vinyl_studio_bg)
+                    .accentColorRes(R.color.vinyl_studio_amber)
+                    .navigationBarColorRes(R.color.vinyl_studio_bg)
+                    .coloredNavigationBar(true)
                     .commit();
+            com.poupa.vinylmusicplayer.util.PreferenceUtil.getInstance().setPrimaryColor(0xFF101012);
+            com.poupa.vinylmusicplayer.util.PreferenceUtil.getInstance().setAccentColor(0xFFE0A458);
+            final android.content.SharedPreferences prefs = android.preference.PreferenceManager.getDefaultSharedPreferences(this);
+            final android.content.SharedPreferences.Editor editor = prefs.edit();
+            if (!prefs.contains(com.poupa.vinylmusicplayer.util.PreferenceUtil.GENERAL_THEME)) {
+                editor.putString(com.poupa.vinylmusicplayer.util.PreferenceUtil.GENERAL_THEME, "dark");
+            }
+            if (!prefs.contains(com.poupa.vinylmusicplayer.util.PreferenceUtil.THEME_STYLE)) {
+                editor.putString(com.poupa.vinylmusicplayer.util.PreferenceUtil.THEME_STYLE,
+                        com.poupa.vinylmusicplayer.util.PreferenceUtil.ROUNDED_THEME);
+            }
+            if (!prefs.contains(com.poupa.vinylmusicplayer.util.PreferenceUtil.COLORED_NAVBAR)) {
+                editor.putBoolean(com.poupa.vinylmusicplayer.util.PreferenceUtil.COLORED_NAVBAR, true);
+            }
+            editor.apply();
         }
         DynamicThemeUtil.applyIfEnabled(this);
 

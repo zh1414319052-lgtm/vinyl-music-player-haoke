@@ -112,15 +112,20 @@ public class VinylDiscView extends FrameLayout {
         if (w <= 0 || h <= 0) {
             return;
         }
-        final int discSize = Math.round(Math.min(w, h) * 0.80f);
+        final float density = getResources().getDisplayMetrics().density;
+        final int toolbarClearance = Math.round(52f * density);
+        final int availH = Math.max(1, h - toolbarClearance);
+        final int discSize = Math.round(Math.min(w, availH) * 0.78f);
         if (discSize <= 0) {
             return;
         }
 
+        final int discTop = toolbarClearance + Math.max(0, (availH - discSize) / 2);
         final LayoutParams discLp = (LayoutParams) discContainer.getLayoutParams();
         discLp.width = discSize;
         discLp.height = discSize;
-        discLp.gravity = Gravity.CENTER;
+        discLp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        discLp.topMargin = discTop;
         discContainer.setLayoutParams(discLp);
 
         final int labelSize = Math.round(discSize * 0.46f);
@@ -143,8 +148,8 @@ public class VinylDiscView extends FrameLayout {
         armLp.width = armW;
         armLp.height = armH;
         armLp.gravity = Gravity.TOP | Gravity.END;
-        armLp.topMargin = Math.max(0, (h - discSize) / 2 - Math.round(discSize * 0.06f));
-        armLp.rightMargin = Math.max(0, (w - discSize) / 2 - Math.round(discSize * 0.04f));
+        armLp.topMargin = Math.max(toolbarClearance, discTop - Math.round(discSize * 0.04f));
+        armLp.rightMargin = Math.max(0, (w - discSize) / 2 - Math.round(discSize * 0.06f));
         tonearmView.setLayoutParams(armLp);
         tonearmView.setPivotX(armW * (105f / 140f));
         tonearmView.setPivotY(armH * (24f / 180f));

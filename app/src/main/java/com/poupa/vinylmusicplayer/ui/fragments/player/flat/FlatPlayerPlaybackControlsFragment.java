@@ -183,7 +183,8 @@ public class FlatPlayerPlaybackControlsFragment extends AbsMusicServiceFragment 
     }
 
     private void updatePlayPauseColor() {
-        playPauseButton.setColorFilter(lastPlaybackControlsColor, PorterDuff.Mode.SRC_IN);
+        final int onAmber = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.vinyl_studio_on_amber);
+        playPauseButton.setColorFilter(onAmber, PorterDuff.Mode.SRC_IN);
     }
 
     private void setUpShuffleButton() {
@@ -192,7 +193,9 @@ public class FlatPlayerPlaybackControlsFragment extends AbsMusicServiceFragment 
 
     private void updateShuffleState() {
         if (MusicPlayerRemote.getShuffleMode() == MusicService.SHUFFLE_MODE_SHUFFLE) {
-            shuffleButton.setColorFilter(lastPlaybackControlsColor, PorterDuff.Mode.SRC_IN);
+            shuffleButton.setColorFilter(
+                    androidx.core.content.ContextCompat.getColor(requireContext(), R.color.vinyl_studio_amber),
+                    PorterDuff.Mode.SRC_IN);
         } else {
             shuffleButton.setColorFilter(lastDisabledPlaybackControlsColor, PorterDuff.Mode.SRC_IN);
         }
@@ -203,6 +206,7 @@ public class FlatPlayerPlaybackControlsFragment extends AbsMusicServiceFragment 
     }
 
     private void updateRepeatState() {
+        final int amber = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.vinyl_studio_amber);
         switch (MusicPlayerRemote.getRepeatMode()) {
             case MusicService.REPEAT_MODE_NONE:
                 repeatButton.setImageResource(R.drawable.ic_repeat_white_24dp);
@@ -210,11 +214,11 @@ public class FlatPlayerPlaybackControlsFragment extends AbsMusicServiceFragment 
                 break;
             case MusicService.REPEAT_MODE_ALL:
                 repeatButton.setImageResource(R.drawable.ic_repeat_white_24dp);
-                repeatButton.setColorFilter(lastPlaybackControlsColor, PorterDuff.Mode.SRC_IN);
+                repeatButton.setColorFilter(amber, PorterDuff.Mode.SRC_IN);
                 break;
             case MusicService.REPEAT_MODE_THIS:
                 repeatButton.setImageResource(R.drawable.ic_repeat_one_white_24dp);
-                repeatButton.setColorFilter(lastPlaybackControlsColor, PorterDuff.Mode.SRC_IN);
+                repeatButton.setColorFilter(amber, PorterDuff.Mode.SRC_IN);
                 break;
         }
     }
@@ -279,9 +283,9 @@ public class FlatPlayerPlaybackControlsFragment extends AbsMusicServiceFragment 
     }
 
     private void setUpProgressSlider() {
-        int color = MaterialValueHelper.getPrimaryTextColor(getContext(), false);
-        progressSlider.getThumb().mutate().setColorFilter(color, PorterDuff.Mode.SRC_IN);
-        progressSlider.getProgressDrawable().mutate().setColorFilter(Color.TRANSPARENT, PorterDuff.Mode.SRC_IN);
+        final int amber = androidx.core.content.ContextCompat.getColor(requireContext(), R.color.vinyl_studio_amber);
+        progressSlider.getThumb().mutate().setColorFilter(amber, PorterDuff.Mode.SRC_IN);
+        progressSlider.setProgressDrawable(androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.bg_mini_progress_amber));
 
         progressSlider.setOnSeekBarChangeListener(new SimpleOnSeekbarChangeListener() {
             @Override

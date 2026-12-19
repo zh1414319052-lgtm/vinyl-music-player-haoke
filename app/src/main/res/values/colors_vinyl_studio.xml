@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Style A: Warm Dark Vinyl Studio Tokens (synced with design/haoke_ui_v2/design.haoke-ui.json) -->
+    <color name="vinyl_studio_bg">#FF101012</color>
+    <color name="vinyl_studio_bg_black">#FF08080A</color>
+    <color name="vinyl_studio_surface_deep">#FF141317</color>
+    <color name="vinyl_studio_surface_card">#FF1A191D</color>
+    <color name="vinyl_studio_surface_elevated">#FF1D1B21</color>
+    <color name="vinyl_studio_surface_popup">#FA1D1B21</color>
+    <color name="vinyl_studio_surface_mini">#EE201E24</color>
+    <color name="vinyl_studio_surface_pill">#FF1F1D22</color>
+    <color name="vinyl_studio_surface_widget">#F21A191D</color>
+
+    <color name="vinyl_studio_amber">#FFE0A458</color>
+    <color name="vinyl_studio_amber_dim">#FFC08A45</color>
+    <color name="vinyl_studio_amber_soft">#28E0A458</color>
+    <color name="vinyl_studio_amber_glow">#28E0A458</color>
+    <color name="vinyl_studio_amber_stroke">#38E0A458</color>
+    <color name="vinyl_studio_amber_stroke_strong">#42E0A458</color>
+    <color name="vinyl_studio_amber_stroke_subtle">#24E0A458</color>
+    <color name="vinyl_studio_on_amber">#FF141210</color>
+
+    <color name="vinyl_studio_text_primary">#FFF4EFEA</color>
+    <color name="vinyl_studio_text_content">#FFD0C9C1</color>
+    <color name="vinyl_studio_text_secondary">#FFA39B93</color>
+    <color name="vinyl_studio_divider">#1AF4EFEA</color>
+    <color name="vinyl_studio_track_bg">#28FFFFFF</color>
+    <color name="vinyl_studio_danger">#FFE06358</color>
+    <color name="vinyl_studio_switch_track_off">#FF2E2C34</color>
+    <color name="vinyl_studio_switch_track_on">#5CE0A458</color>
+    <color name="vinyl_studio_scrim_mid">#EE101012</color>
+    <color name="vinyl_studio_badge_lossy_stroke">#66A39B93</color>
+</resources>

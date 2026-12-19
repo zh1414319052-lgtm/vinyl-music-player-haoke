@@ -19,3 +19,6 @@
 -dontwarn javax.lang.model.**
 -dontwarn javax.swing.**
 -dontwarn org.commonmark.ext.gfm.strikethrough.**
+
+# Haoke signed client updates (v2)
+-keep class com.poupa.vinylmusicplayer.updates.** { *; }

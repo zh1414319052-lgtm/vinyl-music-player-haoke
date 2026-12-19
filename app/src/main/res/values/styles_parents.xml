@@ -3,41 +3,130 @@
 
     <style name="Theme.VinylMusicPlayer.Base" parent="Theme.MaterialComponents.NoActionBar.Bridge">
         <item name="md_dark_theme">true</item>
+        <item name="md_background_color">@color/vinyl_studio_surface_elevated</item>
+        <item name="md_title_color">@color/vinyl_studio_text_primary</item>
+        <item name="md_content_color">@color/vinyl_studio_text_content</item>
+        <item name="md_positive_color">@color/vinyl_studio_amber</item>
+        <item name="md_negative_color">@color/vinyl_studio_text_secondary</item>
+        <item name="md_neutral_color">@color/vinyl_studio_text_secondary</item>
+        <item name="md_widget_color">@color/vinyl_studio_amber</item>
+        <item name="md_item_color">@color/vinyl_studio_text_primary</item>
+        <item name="md_divider_color">@color/vinyl_studio_amber_stroke_subtle</item>
+        <item name="md_link_color">@color/vinyl_studio_amber</item>
+
+        <item name="android:colorBackground">@color/vinyl_studio_bg</item>
+        <item name="android:windowBackground">@color/vinyl_studio_bg</item>
+        <item name="colorPrimary">@color/vinyl_studio_bg</item>
+        <item name="colorPrimaryDark">@color/vinyl_studio_bg</item>
+        <item name="colorPrimaryVariant">@color/vinyl_studio_surface_deep</item>
+        <item name="colorSurface">@color/vinyl_studio_surface_card</item>
+        <item name="colorOnSurface">@color/vinyl_studio_text_primary</item>
+        <item name="colorAccent">@color/vinyl_studio_amber</item>
+        <item name="colorSecondary">@color/vinyl_studio_amber</item>
+        <item name="colorOnSecondary">@color/vinyl_studio_on_amber</item>
+        <item name="elevationOverlayEnabled">false</item>
 
         <item name="roundSelector">@drawable/round_selector_dark</item>
         <item name="rectSelector">@drawable/rect_selector_dark</item>
         <item name="rectSelectorStrong">@drawable/rect_selector_strong_dark</item>
 
-        <item name="cardBackgroundColor">@color/md_grey_800</item>
+        <item name="cardBackgroundColor">@color/vinyl_studio_surface_card</item>
 
-        <!-- Necessary for ActionMode popup menu -->
-        <item name="android:textColor">@color/ate_primary_text_dark</item>
-        <item name="android:itemBackground">@color/md_grey_800</item>
-        <!-- Override the ActionMode close button-->
+        <!-- ActionMode / Popup / Overflow menus -->
+        <item name="android:textColor">@color/vinyl_studio_text_primary</item>
+        <item name="android:textColorPrimary">@color/vinyl_studio_text_primary</item>
+        <item name="android:textColorSecondary">@color/vinyl_studio_text_secondary</item>
+        <item name="android:itemBackground">@drawable/rect_selector_dark</item>
+        <item name="popupMenuStyle">@style/Widget.Vinyl.PopupMenu</item>
+        <item name="actionOverflowMenuStyle">@style/Widget.Vinyl.OverflowMenu</item>
+        <item name="actionBarPopupTheme">@style/ThemeOverlay.Vinyl.DarkPopup</item>
+        <item name="toolbarPopupTheme">@style/ThemeOverlay.Vinyl.DarkPopup</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.Vinyl.AlertDialog</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Vinyl.AlertDialog</item>
+        <item name="switchStyle">@style/Widget.Vinyl.Switch</item>
+
         <item name="actionModeCloseDrawable">@drawable/ic_close_white_24dp</item>
-        <!-- So that the ActionMode is overlaid over the window content, not shifting the content down-->
+        <item name="actionModeBackground">@color/vinyl_studio_surface_elevated</item>
         <item name="windowActionModeOverlay">true</item>
 
-        <item name="defaultFooterColor">@color/md_grey_900</item>
-
-        <item name="dividerColor">@color/md_divider_white</item>
-        <item name="iconColor">@color/ate_secondary_text_dark</item>
+        <item name="defaultFooterColor">@color/vinyl_studio_surface_card</item>
+        <item name="dividerColor">@color/vinyl_studio_divider</item>
+        <item name="iconColor">@color/vinyl_studio_text_secondary</item>
 
         <item name="snackbarStyle">@style/Snackbar</item>
         <item name="snackbarButtonStyle">@style/Widget.MaterialComponents.Button.TextButton.Snackbar</item>
-        <item name="snackbarTextViewStyle">@style/Widget.MaterialComponents.Snackbar.TextView</item>
+        <item name="snackbarTextViewStyle">@style/VinylSnackbarText</item>
 
-        <item name="toolbarPopupTheme">@style/ThemeOverlay.AppCompat</item>
-
-        <!-- just in case-->
-        <item name="colorAccent">@android:color/white</item>
-
-        <!-- necessary to find the overflow button later in the layout-->
         <item name="android:actionOverflowButtonStyle">@style/Widget.ActionButton.Overflow</item>
-
         <item name="preferenceTheme">@style/PreferenceThemeOverlay.v14.Material</item>
+        <item name="md_delete">@color/vinyl_studio_danger</item>
+        <item name="android:navigationBarColor" tools:targetApi="lollipop">@color/vinyl_studio_bg</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
+    </style>
 
-        <item name="md_delete">@color/delete</item>
+    <style name="ThemeOverlay.Vinyl.DarkPopup" parent="ThemeOverlay.AppCompat.Dark">
+        <item name="android:colorBackground">@color/vinyl_studio_surface_elevated</item>
+        <item name="android:textColorPrimary">@color/vinyl_studio_text_primary</item>
+        <item name="android:textColorSecondary">@color/vinyl_studio_text_secondary</item>
+        <item name="android:itemBackground">@drawable/rect_selector_dark</item>
+        <item name="android:dropDownListViewStyle">@style/Widget.Vinyl.DropDownList</item>
+    </style>
+
+    <style name="Widget.Vinyl.PopupMenu" parent="Widget.AppCompat.PopupMenu">
+        <item name="android:popupBackground">@drawable/bg_vinyl_popup_dark</item>
+    </style>
+
+    <style name="Widget.Vinyl.OverflowMenu" parent="Widget.AppCompat.PopupMenu.Overflow">
+        <item name="android:popupBackground">@drawable/bg_vinyl_popup_dark</item>
+    </style>
+
+    <style name="Widget.Vinyl.DropDownList" parent="Widget.AppCompat.ListView.DropDown">
+        <item name="android:divider">@null</item>
+        <item name="android:dividerHeight">0dp</item>
+    </style>
+
+    <!-- Do NOT put android:background directly on ThemeOverlay (causes nested borders on child panels) -->
+    <style name="ThemeOverlay.Vinyl.AlertDialog" parent="ThemeOverlay.MaterialComponents.Dialog.Alert">
+        <item name="isLightTheme">false</item>
+        <item name="android:textColorPrimary">@color/vinyl_studio_text_primary</item>
+        <item name="android:textColorSecondary">@color/vinyl_studio_text_secondary</item>
+        <item name="colorSurface">@color/vinyl_studio_surface_elevated</item>
+        <item name="colorPrimary">@color/vinyl_studio_amber</item>
+        <item name="colorSecondary">@color/vinyl_studio_amber</item>
+        <item name="colorOnSurface">@color/vinyl_studio_text_primary</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="alertDialogStyle">@style/MaterialAlertDialog.Vinyl.Dark</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.Vinyl.DialogButton.Positive</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.Vinyl.DialogButton.Neutral</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.Vinyl.DialogButton.Neutral</item>
+    </style>
+
+    <style name="MaterialAlertDialog.Vinyl.Dark" parent="MaterialAlertDialog.MaterialComponents">
+        <item name="shapeAppearance">@style/ShapeAppearance.Vinyl.Dialog</item>
+        <item name="backgroundInsetStart">16dp</item>
+        <item name="backgroundInsetEnd">16dp</item>
+        <item name="backgroundInsetTop">16dp</item>
+        <item name="backgroundInsetBottom">16dp</item>
+    </style>
+
+    <style name="ShapeAppearance.Vinyl.Dialog" parent="ShapeAppearance.MaterialComponents.MediumComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">18dp</item>
+    </style>
+
+    <style name="Widget.Vinyl.DialogButton.Positive" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/vinyl_studio_amber</item>
+        <item name="rippleColor">@color/vinyl_studio_amber_soft</item>
+    </style>
+
+    <style name="Widget.Vinyl.DialogButton.Neutral" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/vinyl_studio_text_secondary</item>
+    </style>
+
+    <style name="Widget.Vinyl.Switch" parent="Widget.AppCompat.CompoundButton.Switch">
+        <item name="thumbTint">@color/vinyl_switch_thumb</item>
+        <item name="trackTint">@color/vinyl_switch_track</item>
     </style>
 
     <style name="Theme.VinylMusicPlayer.Base.Light" parent="Theme.MaterialComponents.Light.NoActionBar.Bridge">
@@ -49,53 +138,38 @@
 
         <item name="cardBackgroundColor">@color/md_white_1000</item>
 
-        <!-- Necessary for ActionMode popup menu -->
         <item name="android:textColor">@color/ate_primary_text_light</item>
         <item name="android:itemBackground">@color/md_white_1000</item>
-        <!-- Override the ActionMode close button-->
         <item name="actionModeCloseDrawable">@drawable/ic_close_white_24dp</item>
-        <!-- So that the ActionMode is overlaid over the window content, not shifting the content down-->
         <item name="windowActionModeOverlay">true</item>
 
         <item name="defaultFooterColor">@color/md_grey_300</item>
-
         <item name="dividerColor">@color/md_divider_black</item>
         <item name="iconColor">@color/ate_secondary_text_light</item>
 
         <item name="snackbarStyle">@style/Snackbar</item>
         <item name="snackbarButtonStyle">@style/Widget.MaterialComponents.Button.TextButton.Snackbar</item>
-        <item name="snackbarTextViewStyle">@style/Widget.MaterialComponents.Snackbar.TextView</item>
+        <item name="snackbarTextViewStyle">@style/VinylSnackbarText</item>
 
         <item name="toolbarPopupTheme">@style/ThemeOverlay.AppCompat.Light</item>
-
-        <!-- just in case-->
-        <item name="colorAccent">@android:color/black</item>
-
-        <!-- necessary to find the overflow button later in the layout-->
+        <item name="colorAccent">@color/vinyl_studio_amber_dim</item>
         <item name="android:actionOverflowButtonStyle">@style/Widget.ActionButton.Overflow</item>
-
         <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>
-
         <item name="md_delete">@color/delete</item>
     </style>
 
     <style name="Theme.VinylMusicPlayer.Base.Black" parent="@style/Theme.VinylMusicPlayer.Base">
-        <item name="android:colorBackground">@android:color/black</item>
-        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@color/vinyl_studio_bg_black</item>
+        <item name="android:windowBackground">@color/vinyl_studio_bg_black</item>
         <item name="dividerColor">#18FFFFFF</item>
-        <item name="defaultFooterColor">@color/md_grey_800</item>
-        <item name="cardBackgroundColor">@color/md_black_1000</item>
-
-        <!-- Necessary for ActionMode popup menu -->
-        <item name="android:itemBackground">@color/md_black_1000</item>
-
-        <item name="md_background_color">@color/md_grey_900</item>
-
-        <item name="md_delete">@color/delete</item>
+        <item name="defaultFooterColor">@color/vinyl_studio_surface_deep</item>
+        <item name="cardBackgroundColor">@color/vinyl_studio_surface_deep</item>
+        <item name="android:itemBackground">@color/vinyl_studio_surface_deep</item>
+        <item name="md_background_color">@color/vinyl_studio_surface_deep</item>
+        <item name="md_delete">@color/vinyl_studio_danger</item>
     </style>
 
     <style name="CustomBottomSheetDialog" parent="Base.ThemeOverlay.MaterialComponents.Dialog">
-        <!--<item name="bottomSheetStyle">@style/Widget.MaterialComponents.BottomSheet.Modal</item>-->
         <item name="android:windowIsFloating">false</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowAnimationStyle">@style/Animation.MaterialComponents.BottomSheetDialog</item>
@@ -104,15 +178,17 @@
         <item name="paddingLeftSystemWindowInsets">true</item>
         <item name="paddingRightSystemWindowInsets">true</item>
         <item name="paddingTopSystemWindowInsets">true</item>
+        <item name="colorSurface">@color/vinyl_studio_surface_card</item>
+        <item name="colorPrimary">@color/vinyl_studio_amber</item>
+        <item name="colorAccent">@color/vinyl_studio_amber</item>
     </style>
 
-    <style name="BottomSheetDialog_Rounded" parent="@style/CustomBottomSheetDialog"> <!-- parent="@style/ThemeOverlay.MaterialComponents.BottomSheetDialog" -->
+    <style name="BottomSheetDialog_Rounded" parent="@style/CustomBottomSheetDialog">
         <item name="bottomSheetStyle">@style/BottomSheet_Rounded</item>
     </style>
 
     <style name="BottomSheet_Rounded" parent="Widget.Design.BottomSheet.Modal">
-        <item name="android:background">@drawable/border_top_separator_rounded</item>
-
+        <item name="android:background">@drawable/bg_vinyl_bottom_sheet</item>
         <item name="enforceMaterialTheme">true</item>
         <item name="android:layout_gravity">center_horizontal</item>
         <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.MaterialComponents.BottomSheet</item>
@@ -124,19 +200,19 @@
     </style>
 
     <style name="BottomSheet_Flat" parent="Widget.Design.BottomSheet.Modal">
-        <item name="android:background">@drawable/border_top_separator</item>
-
+        <item name="android:background">@drawable/bg_vinyl_bottom_sheet</item>
         <item name="enforceMaterialTheme">true</item>
         <item name="android:layout_gravity">center_horizontal</item>
         <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.MaterialComponents.BottomSheet</item>
         <item name="android:maxWidth" tools:ignore="PrivateResource">@dimen/material_bottom_sheet_max_width</item>
-
     </style>
 
     <style name="FabParent">
         <item name="borderWidth">0dp</item>
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
+        <item name="backgroundTint">@color/vinyl_studio_amber</item>
+        <item name="tint">@color/vinyl_studio_on_amber</item>
     </style>
 
     <style name="MusicProgressSliderParent">
@@ -146,8 +222,13 @@
         <item name="android:thumb">@drawable/slider_thumb</item>
     </style>
 
-    <!-- content description is necessary to find the overflow button later in the layout-->
     <style name="Widget.ActionButton.Overflow" parent="Widget.AppCompat.ActionButton.Overflow">
         <item name="android:contentDescription">@string/abc_action_menu_overflow_description</item>
+    </style>
+
+    <style name="TextAppearance.Vinyl.Tab" parent="TextAppearance.Design.Tab">
+        <item name="android:textSize">14.5sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="textAllCaps">false</item>
     </style>
 </resources>

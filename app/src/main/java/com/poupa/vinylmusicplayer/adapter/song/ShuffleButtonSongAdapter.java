@@ -1,12 +1,16 @@
 package com.poupa.vinylmusicplayer.adapter.song;
 
 import android.graphics.Typeface;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.afollestad.materialdialogs.MaterialDialog;
 import com.kabouzeid.appthemehelper.ThemeStore;
 import com.poupa.vinylmusicplayer.R;
 import com.poupa.vinylmusicplayer.databinding.ItemGridBinding;
@@ -15,7 +19,10 @@ import com.poupa.vinylmusicplayer.databinding.ItemListSingleRowBinding;
 import com.poupa.vinylmusicplayer.helper.MusicPlayerRemote;
 import com.poupa.vinylmusicplayer.interfaces.PaletteColorHolder;
 import com.poupa.vinylmusicplayer.model.Song;
+import com.poupa.vinylmusicplayer.sort.SongSortOrder;
+import com.poupa.vinylmusicplayer.sort.SortOrder;
 import com.poupa.vinylmusicplayer.ui.activities.base.AbsThemeActivity;
+import com.poupa.vinylmusicplayer.util.PreferenceUtil;
 
 import java.util.List;
 
@@ -23,9 +30,25 @@ import java.util.List;
  * @author Karim Abou Zeid (kabouzeid)
  */
 public class ShuffleButtonSongAdapter extends AbsOffsetSongAdapter {
+    @Nullable
+    private Runnable onSortChangedListener;
 
     public ShuffleButtonSongAdapter(@NonNull final AbsThemeActivity activity, List<? extends Song> dataSet, @LayoutRes int itemLayoutRes, boolean usePalette, @Nullable PaletteColorHolder palette) {
         super(activity, dataSet, itemLayoutRes, usePalette, palette);
+    }
+
+    public void setOnSortChangedListener(@Nullable Runnable listener) {
+        this.onSortChangedListener = listener;
+    }
+
+    @NonNull
+    @Override
+    public SongAdapter.ViewHolder onCreateViewHolder(@NonNull final ViewGroup parent, final int viewType) {
+        if (viewType == OFFSET_ITEM) {
+            final View headerView = LayoutInflater.from(activity).inflate(R.layout.item_songs_action_header, parent, false);
+            return new HeaderViewHolder(headerView);
+        }
+        return super.onCreateViewHolder(parent, viewType);
     }
 
     @NonNull
@@ -48,6 +71,19 @@ public class ShuffleButtonSongAdapter extends AbsOffsetSongAdapter {
 
     @Override
     public void onBindViewHolder(@NonNull final SongAdapter.ViewHolder holder, int position) {
+        if (holder instanceof HeaderViewHolder headerHolder) {
+            final TextView sortSummary = headerHolder.sortSummary;
+            if (sortSummary != null) {
+                final SortOrder<Song> order = SongSortOrder.fromPreference(PreferenceUtil.getInstance().getSongSortOrder());
+                final String orderLabel = activity.getString(order.menuTextId);
+                sortSummary.setText(activity.getString(R.string.songs_count_and_sort, dataSet.size(), orderLabel));
+                sortSummary.setOnClickListener(v -> showSortDialog());
+            }
+            if (headerHolder.shufflePill != null) {
+                headerHolder.shufflePill.setOnClickListener(v -> MusicPlayerRemote.openAndShuffleQueue(dataSet, true));
+            }
+            return;
+        }
         if (holder.getItemViewType() == OFFSET_ITEM) {
             int accentColor = ThemeStore.accentColor(activity);
             if (holder.title != null) {
@@ -75,6 +111,43 @@ public class ShuffleButtonSongAdapter extends AbsOffsetSongAdapter {
             }
         } else {
             super.onBindViewHolder(holder, position - 1);
+        }
+    }
+
+    private void showSortDialog() {
+        final String current = PreferenceUtil.getInstance().getSongSortOrder();
+        final List<SortOrder<Song>> orders = SongSortOrder.getSupportedOrders();
+        final CharSequence[] labels = new CharSequence[orders.size()];
+        int selected = 0;
+        for (int i = 0; i < orders.size(); i++) {
+            labels[i] = activity.getString(orders.get(i).menuTextId);
+            if (orders.get(i).preferenceValue.equals(current)) {
+                selected = i;
+            }
+        }
+        new MaterialDialog.Builder(activity)
+                .title(R.string.action_sort_order)
+                .items(labels)
+                .itemsCallbackSingleChoice(selected, (dialog, itemView, which, text) -> {
+                    PreferenceUtil.getInstance().setSongSortOrder(orders.get(which).preferenceValue);
+                    if (onSortChangedListener != null) {
+                        onSortChangedListener.run();
+                    }
+                    return true;
+                })
+                .show();
+    }
+
+    private class HeaderViewHolder extends SongAdapter.ViewHolder {
+        @Nullable
+        final View shufflePill;
+        @Nullable
+        final TextView sortSummary;
+
+        HeaderViewHolder(@NonNull View headerView) {
+            super(headerView);
+            this.shufflePill = headerView.findViewById(R.id.shuffle_pill_button);
+            this.sortSummary = headerView.findViewById(R.id.songs_sort_summary);
         }
     }
 

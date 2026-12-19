@@ -31,7 +31,7 @@ public class SortOrder<T> {
     @IdRes int menuResourceId;
 
     /** the menu string ID that is assigned to this sort order */
-    int menuTextId;
+    public int menuTextId;
 }
 
 class Utils {

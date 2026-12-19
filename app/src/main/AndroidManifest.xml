@@ -34,7 +34,7 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.VinylMusicPlayer.Light"
+        android:theme="@style/Theme.VinylMusicPlayer"
         android:resizeableActivity="true"
         tools:ignore="UnusedAttribute"
         android:fullBackupOnly="true">
@@ -170,7 +170,7 @@
 
         <meta-data
             android:name="android.max_aspect"
-            android:value="2.1" />
+            android:value="2.4" />
         <meta-data
             android:name="com.lge.support.SPLIT_WINDOW"
             android:value="true" />

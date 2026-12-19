@@ -229,10 +229,17 @@ public class FlatPlayerFragment extends AbsPlayerFragment implements SlidingUpPa
 
     @Override
     public void onColorChanged(int color) {
-        animateColorChange(color);
-        playbackControlsFragment.setDark(ColorUtil.isColorLight(color));
+        final boolean isDark = ATHUtil.isWindowBackgroundDark(requireActivity());
+        final int effectiveColor = isDark
+                ? androidx.core.graphics.ColorUtils.blendARGB(
+                        androidx.core.content.ContextCompat.getColor(requireActivity(), R.color.vinyl_studio_bg),
+                        color,
+                        0.18f)
+                : color;
+        animateColorChange(effectiveColor);
+        playbackControlsFragment.setDark(ColorUtil.isColorLight(effectiveColor));
 
-        super.onColorChanged(color);
+        super.onColorChanged(effectiveColor);
     }
 
     @Override
@@ -284,14 +291,19 @@ public class FlatPlayerFragment extends AbsPlayerFragment implements SlidingUpPa
             AnimatorSet animatorSet = new AnimatorSet();
             animatorSet.playTogether(backgroundAnimator, statusBarAnimator);
 
-            int adjustedLastColor = fragment.lastColor;
-            int adjustedNewColor = newColor;
-
-            int backgroundColor = ATHUtil.resolveColor(fragment.requireActivity(), R.attr.cardBackgroundColor);
-            adjustedLastColor = VinylMusicPlayerColorUtil.getContrastedColor(adjustedLastColor, backgroundColor);
-            adjustedNewColor = VinylMusicPlayerColorUtil.getContrastedColor(adjustedNewColor, backgroundColor);
-            Animator subHeaderAnimator = ViewUtil.createTextColorTransition(fragment.playerQueueSubHeader, adjustedLastColor, adjustedNewColor);
-            animatorSet.play(subHeaderAnimator);
+            final boolean isDark = ATHUtil.isWindowBackgroundDark(fragment.requireActivity());
+            if (isDark) {
+                fragment.playerQueueSubHeader.setTextColor(
+                        androidx.core.content.ContextCompat.getColor(fragment.requireActivity(), R.color.vinyl_studio_amber));
+            } else {
+                int adjustedLastColor = fragment.lastColor;
+                int adjustedNewColor = newColor;
+                int backgroundColor = ATHUtil.resolveColor(fragment.requireActivity(), R.attr.cardBackgroundColor);
+                adjustedLastColor = VinylMusicPlayerColorUtil.getContrastedColor(adjustedLastColor, backgroundColor);
+                adjustedNewColor = VinylMusicPlayerColorUtil.getContrastedColor(adjustedNewColor, backgroundColor);
+                Animator subHeaderAnimator = ViewUtil.createTextColorTransition(fragment.playerQueueSubHeader, adjustedLastColor, adjustedNewColor);
+                animatorSet.play(subHeaderAnimator);
+            }
 
             // Workaround for a bug https://github.com/AdrienPoupa/VinylMusicPlayer/issues/620
             for (Animator animator : animatorSet.getChildAnimations()){

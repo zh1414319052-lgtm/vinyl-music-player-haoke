@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="56dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="16dp"
+    android:paddingEnd="18dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="6dp">
+
+    <LinearLayout
+        android:id="@+id/shuffle_pill_button"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:background="@drawable/bg_vinyl_shuffle_pill"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingEnd="16dp">
+
+        <ImageView
+            android:id="@+id/shuffle_icon"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            app:srcCompat="@drawable/ic_shuffle_white_24dp"
+            app:tint="@color/vinyl_studio_amber"
+            tools:ignore="ContentDescription" />
+
+        <TextView
+            android:id="@+id/shuffle_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:fontFamily="sans-serif-medium"
+            android:singleLine="true"
+            android:text="@string/action_shuffle_all_short"
+            android:textColor="@color/vinyl_studio_text_primary"
+            android:textSize="13.5sp" />
+
+    </LinearLayout>
+
+    <Space
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_weight="1" />
+
+    <TextView
+        android:id="@+id/songs_sort_summary"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:background="?attr/rectSelector"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical|end"
+        android:paddingStart="10dp"
+        android:paddingEnd="6dp"
+        android:singleLine="true"
+        android:textColor="@color/vinyl_studio_text_secondary"
+        android:textSize="12.5sp"
+        tools:text="128 首 · 拼音 A-Z" />
+
+</LinearLayout>

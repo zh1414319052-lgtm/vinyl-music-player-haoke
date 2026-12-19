@@ -87,10 +87,17 @@ public abstract class AbsThemeActivity extends ATHToolbarActivity {
     }
 
     public void setNavigationbarColor(int color) {
-        if (ThemeStore.coloredNavigationBar(this)) {
-            ATH.setNavigationbarColor(this, color);
-        } else {
-            ATH.setNavigationbarColor(this, Color.BLACK);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
+        final int effectiveColor = ThemeStore.coloredNavigationBar(this) ? color : Color.BLACK;
+        ATH.setNavigationbarColor(this, effectiveColor);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            final androidx.core.view.WindowInsetsControllerCompat controller =
+                    androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+            if (controller != null) {
+                controller.setAppearanceLightNavigationBars(ColorUtil.isColorLight(effectiveColor));
+            }
         }
     }
 

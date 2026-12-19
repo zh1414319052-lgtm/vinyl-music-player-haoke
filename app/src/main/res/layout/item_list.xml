@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="72dp"
+    android:layout_height="68dp"
     android:foreground="?attr/rectSelector"
     tools:ignore="UnusedAttribute">
 
@@ -13,13 +13,21 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
+        <View
+            android:id="@+id/playing_indicator_bar"
+            android:layout_width="3.5dp"
+            android:layout_height="38dp"
+            android:layout_gravity="start|center_vertical"
+            android:background="@drawable/bg_playing_indicator_bar"
+            android:visibility="gone" />
+
         <com.poupa.vinylmusicplayer.views.IconImageView
             android:id="@+id/drag_view"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
             android:layout_gravity="center_vertical|start"
-            android:layout_marginLeft="-8dp"
             android:layout_marginStart="-8dp"
+            android:layout_marginLeft="-8dp"
             android:tint="?attr/iconColor"
             android:tintMode="src_in"
             android:visibility="gone"
@@ -27,9 +35,9 @@
             tools:ignore="ContentDescription" />
 
         <LinearLayout
+            android:id="@+id/song_view"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:id="@+id/song_view"
             android:descendantFocusability="blocksDescendants"
             android:orientation="horizontal">
 
@@ -37,36 +45,46 @@
                 android:id="@+id/image_container"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:paddingEnd="0dp"
+                android:paddingStart="16dp"
                 android:paddingLeft="16dp"
-                android:paddingRight="0dp"
-                android:paddingStart="16dp">
+                android:paddingEnd="0dp"
+                android:paddingRight="0dp">
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/imageBorderTheme"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:layout_gravity="center"
-                    app:cardCornerRadius="0dp"
+                    app:cardBackgroundColor="@color/vinyl_studio_surface_card"
+                    app:cardCornerRadius="8dp"
                     app:cardElevation="0dp"
-                    app:cardBackgroundColor="@color/transparent"
-                    android:scaleType="centerCrop"
-                    tools:ignore="ContentDescription" >
+                    tools:ignore="ContentDescription">
 
                     <ImageView
                         android:id="@+id/image"
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent" />
+                        android:layout_height="match_parent"
+                        android:scaleType="centerCrop" />
 
-               </com.google.android.material.card.MaterialCardView>
+                    <ImageView
+                        android:id="@+id/playing_bars_badge"
+                        android:layout_width="18dp"
+                        android:layout_height="16dp"
+                        android:layout_gravity="bottom|end"
+                        android:layout_margin="3dp"
+                        android:visibility="gone"
+                        app:srcCompat="@drawable/ic_playing_bars_amber"
+                        tools:ignore="ContentDescription" />
+
+                </com.google.android.material.card.MaterialCardView>
 
                 <TextView
                     android:id="@+id/image_text"
-                    android:layout_width="40dp"
+                    android:layout_width="48dp"
                     android:layout_height="match_parent"
                     android:fontFamily="sans-serif"
                     android:gravity="center"
-                    android:minHeight="40dp"
+                    android:minHeight="48dp"
                     android:singleLine="true"
                     android:textAppearance="@style/TextAppearance.AppCompat.Subhead"
                     android:visibility="gone" />
@@ -80,10 +98,10 @@
                 android:layout_weight="1"
                 android:descendantFocusability="blocksDescendants"
                 android:orientation="vertical"
-                android:paddingEnd="0dp"
-                android:paddingLeft="16dp"
-                android:paddingRight="0dp"
-                android:paddingStart="16dp">
+                android:paddingStart="12dp"
+                android:paddingLeft="12dp"
+                android:paddingEnd="4dp"
+                android:paddingRight="4dp">
 
                 <com.poupa.vinylmusicplayer.views.TouchInterceptHorizontalScrollView
                     android:id="@+id/title_scrollview"
@@ -94,25 +112,78 @@
                         android:id="@+id/title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:ellipsize="end"
                         android:fontFamily="sans-serif"
-                        android:textAppearance="@style/TextAppearance.AppCompat.Subhead" />
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:textColor="?android:textColorPrimary"
+                        android:textSize="15sp" />
 
                 </com.poupa.vinylmusicplayer.views.TouchInterceptHorizontalScrollView>
 
-                <TextView
-                    android:id="@+id/text"
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif"
-                    android:singleLine="true"
-                    android:textAppearance="@style/TextAppearance.AppCompat.Body1"
-                    android:textColor="?android:textColorSecondary" />
+                    android:layout_marginTop="2dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:textColor="?android:textColorSecondary"
+                        android:textSize="12.5sp" />
+
+                    <TextView
+                        android:id="@+id/quality_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="15dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_quality_badge_lossless"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        android:singleLine="true"
+                        android:textColor="@color/vinyl_studio_amber"
+                        android:textSize="9sp"
+                        android:visibility="gone"
+                        tools:text="FLAC" />
+
+                </LinearLayout>
+
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/duration"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:fontFamily="sans-serif"
+                android:fontFeatureSettings="tnum"
+                android:gravity="center_vertical|end"
+                android:paddingStart="4dp"
+                android:paddingEnd="2dp"
+                android:singleLine="true"
+                android:textColor="?android:textColorSecondary"
+                android:textSize="12sp"
+                android:visibility="gone"
+                tools:text="04:18" />
 
             <com.poupa.vinylmusicplayer.views.IconImageView
                 android:id="@+id/menu"
                 style="@style/OverFlowButton"
+                android:layout_width="36dp"
+                android:layout_height="48dp"
                 android:layout_gravity="center_vertical"
+                android:layout_marginStart="0dp"
+                android:layout_marginEnd="24dp"
+                android:padding="4dp"
                 tools:ignore="ContentDescription" />
 
         </LinearLayout>
@@ -130,8 +201,8 @@
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_gravity="bottom"
-            android:layout_marginLeft="72dp"
-            android:layout_marginStart="72dp"
+            android:layout_marginStart="76dp"
+            android:layout_marginLeft="76dp"
             android:background="?attr/dividerColor" />
 
     </com.poupa.vinylmusicplayer.views.TouchInterceptFrameLayout>

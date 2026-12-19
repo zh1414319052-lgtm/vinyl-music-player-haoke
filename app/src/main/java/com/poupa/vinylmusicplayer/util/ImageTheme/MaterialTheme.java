@@ -33,7 +33,7 @@ class MaterialTheme implements ThemeStyle {
     }
 
     public void setHeightListItem(View itemView, float density) {
-        int padding_in_dp = 64;  // 64 dps
+        int padding_in_dp = 68;  // Style A: 68dp comfortable studio rows
 
         itemView.getLayoutParams().height = (int) (padding_in_dp * density + 0.5f);
     }

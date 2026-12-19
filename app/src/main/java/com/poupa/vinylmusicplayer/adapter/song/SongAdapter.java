@@ -161,7 +161,60 @@ public class SongAdapter
             holder.text.setText(getSongText(song));
         }
 
+        // Lightweight in-memory extension badge & duration (zero disk I/O)
+        if (holder.qualityBadge != null) {
+            final String fmt = extractAudioFormatBadge(song.data);
+            if (!fmt.isEmpty()) {
+                final boolean lossless = isLosslessFormat(fmt);
+                holder.qualityBadge.setVisibility(View.VISIBLE);
+                holder.qualityBadge.setText(fmt);
+                holder.qualityBadge.setBackgroundResource(
+                        lossless ? R.drawable.bg_quality_badge_lossless : R.drawable.bg_quality_badge_lossy);
+                holder.qualityBadge.setTextColor(androidx.core.content.ContextCompat.getColor(
+                        activity,
+                        lossless ? R.color.vinyl_studio_amber : R.color.vinyl_studio_text_secondary));
+            } else {
+                holder.qualityBadge.setVisibility(View.GONE);
+            }
+        }
+        if (holder.duration != null) {
+            if (song.duration > 0) {
+                holder.duration.setVisibility(View.VISIBLE);
+                holder.duration.setText(formatDurationMmSs(song.duration));
+            } else {
+                holder.duration.setVisibility(View.GONE);
+            }
+        }
+
         PlayingSongDecorationUtil.decorate(this, holder, song, activity);
+    }
+
+    private static String extractAudioFormatBadge(@Nullable final String path) {
+        if (path == null || path.isEmpty()) {
+            return "";
+        }
+        final int dot = path.lastIndexOf('.');
+        if (dot < 0 || dot >= path.length() - 1) {
+            return "";
+        }
+        final String ext = path.substring(dot + 1).toUpperCase(java.util.Locale.ROOT);
+        if (ext.length() > 4) {
+            return "";
+        }
+        return ext;
+    }
+
+    private static boolean isLosslessFormat(@NonNull final String ext) {
+        return "FLAC".equals(ext) || "WAV".equals(ext) || "ALAC".equals(ext)
+                || "APE".equals(ext) || "DSF".equals(ext) || "DFF".equals(ext)
+                || "AIFF".equals(ext) || "WV".equals(ext);
+    }
+
+    private static String formatDurationMmSs(final long durationMs) {
+        final long totalSec = Math.max(0L, durationMs / 1000L);
+        final long min = totalSec / 60L;
+        final long sec = totalSec % 60L;
+        return String.format(java.util.Locale.US, "%02d:%02d", min, sec);
     }
 
     public void setColors(int color, ViewHolder holder) {
@@ -178,7 +231,8 @@ public class SongAdapter
 
     @NonNull
     protected String getSongText(@NonNull final Song song) {
-        return MusicUtil.getSongInfoString(song);
+        final String artist = com.poupa.vinylmusicplayer.discog.tagging.MultiValuesTagUtil.merge(song.artistNames);
+        return (artist != null && !artist.trim().isEmpty()) ? artist : MusicUtil.getSongInfoString(song);
     }
 
     @Override
@@ -212,6 +266,10 @@ public class SongAdapter
 
     public class ViewHolder extends MediaEntryViewHolder {
         protected int DEFAULT_MENU_RES = SongMenuHelper.MENU_RES;
+
+        public ViewHolder(@NonNull View customItemView) {
+            super(customItemView);
+        }
 
         public ViewHolder(@NonNull ItemListSingleRowBinding binding) {
             super(binding);
